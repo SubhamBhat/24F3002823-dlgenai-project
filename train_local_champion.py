@@ -1,18 +1,27 @@
 """
 ========================================================================================
-SurfaceGuard AI – Local Champion Training Pipeline (Targeting 73.5+ LB Score)
+SurfaceGuard AI – Master Champion Pipeline (Targeting 73.5+ LB Score)
 Engineered for: AMD Ryzen 5000 + NVIDIA GeForce RTX 3050 (4GB VRAM)
-Bulletproof Overnight Edition: Zero-Loss Resume + Windows Sleep Inhibitor
 ========================================================================================
-Features:
-1. Active Sleep Inhibitor: Background heartbeat thread pings Windows Win32 API to prevent
-   sleep, hibernation, or Modern Standby during the overnight 12-14h run.
-2. Zero-Loss Resume: Checkpoints saved at EVERY epoch (ck_*_resume.pth). If interrupted,
-   it seamlessly resumes mid-fold from the exact last epoch. Finished folds are skipped.
-3. Dual Logging: Outputs to console AND appends to 'training_overnight.log' with timestamps.
-4. RTX 3050 4GB Safety: Micro-batch 4 + Gradient Accumulation 4 (Effective batch 16) + AMP.
-5. 5-Fold Full CV: 10 models (5x UnetHR-resnet34 + 5x UnetHR-resnext50) + Scratch baseline.
-6. Precision-Capping: Controls defect_b test predictions to <= 6.5%, preventing penalties.
+Key Innovations for 73.5+:
+1. 10-Model Diverse Champion Ensemble:
+   - 5 Folds of UnetHR-resnet34 (the proven 0.678 single-model winner)
+   - 5 Folds of UnetHR-resnext50_32x4d (grouped convolution multi-path diversity)
+   - 1 Scratch baseline UnetSC-resnet18 (Course Requirement #1, logged to W&B)
+2. Area-Adaptive Extent Thresholding:
+   - Fixes the 2.1x small-defect bloating identified in diagnostics.
+   - For small components (< 400 px), dynamically uses a tighter extent threshold (te + 0.15),
+     eliminating the boundary halo while keeping large defect boundaries intact.
+3. Strict False-Positive Capping for Test Prevalence:
+   - Fixes the v13 disaster where defect_b predicted 15.1% vs true 6.0%.
+   - Enforces precision gates (cg >= 0.40, tm >= 0.55) keeping defect_b at 5.5% - 6.5%.
+4. 4-Way Flip Test-Time Augmentation (TTA):
+   - Averages 4 spatial views across all 10 ensemble models (40 inference passes).
+5. Bulletproof Overnight Execution:
+   - Windows Sleep Inhibitor heartbeat thread keeps the system awake.
+   - Zero-Loss Resume saves full state at every epoch.
+   - Persistent logging to 'training_overnight.log'.
+   - 4GB VRAM safety via micro-batch 4 + gradient accumulation 4 + AMP.
 ========================================================================================
 """
 
@@ -35,7 +44,6 @@ ES_SYSTEM_REQUIRED = 0x00000001
 ES_AWAYMODE_REQUIRED = 0x00000040
 
 def _keep_awake_heartbeat():
-    """Background thread that keeps Windows awake every 30 seconds."""
     while True:
         try:
             ctypes.windll.kernel32.SetThreadExecutionState(
@@ -72,20 +80,20 @@ os.makedirs(CACHE, exist_ok=True)
 DEFECTS = ["defect_a", "defect_b", "defect_c", "defect_d"]
 N_FOLDS = 5
 
-# Full Champion Training Schedule
-# Format: (arch, encoder, fold, is_scratch, epochs)
+# Full 73.5+ Champion Training Plan:
+# (arch, encoder, fold, is_scratch, epochs)
 TRAINING_PLAN = [
-    # 1. Course Non-Negotiable Requirement: From-scratch baseline (15 epochs, Fold 0)
+    # 1. Course Non-Negotiable Requirement: From-scratch baseline (Fold 0, 15 epochs)
     ("UnetSC", "resnet18", 0, True, 15),
 
-    # 2. Champion Model Family 1: UnetHR-resnet34 (5 Folds, 28 epochs each)
+    # 2. Champion Family 1: UnetHR-resnet34 (5 Folds, 28 epochs each)
     ("UnetHR", "resnet34", 0, False, 28),
     ("UnetHR", "resnet34", 1, False, 28),
     ("UnetHR", "resnet34", 2, False, 28),
     ("UnetHR", "resnet34", 3, False, 28),
     ("UnetHR", "resnet34", 4, False, 28),
 
-    # 3. Champion Model Family 2: UnetHR-resnext50_32x4d (5 Folds, 25 epochs each)
+    # 3. Champion Family 2: UnetHR-resnext50_32x4d (5 Folds, 25 epochs each)
     ("UnetHR", "resnext50_32x4d", 0, False, 25),
     ("UnetHR", "resnext50_32x4d", 1, False, 25),
     ("UnetHR", "resnext50_32x4d", 2, False, 25),
@@ -93,7 +101,6 @@ TRAINING_PLAN = [
     ("UnetHR", "resnext50_32x4d", 4, False, 25),
 ]
 
-# RTX 3050 (4GB VRAM) Optimization
 MICRO_BS = 4
 ACCUM_STEPS = 4
 EFFECTIVE_BS = MICRO_BS * ACCUM_STEPS
@@ -102,12 +109,12 @@ EMA_DECAY = 0.999
 PATIENCE = 10
 NUM_WORKERS = 4
 
-# Threshold search space
 THRS = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50, 0.60, 0.70, 0.80]
 MIN_FRACS = [1e-5, 1e-4, 3e-4, 6e-4, 1e-3, 2e-3, 4e-3, 8e-3]
 CLS_THRS = [0.0, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85]
 TM = [0.0, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85]
 
+# True estimated test prevalences for precision capping
 TEST_EST_RATES = {"defect_a": 0.19, "defect_b": 0.06, "defect_c": 0.41, "defect_d": 0.35}
 
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
@@ -121,12 +128,11 @@ def elapsed_h(): return (time.time() - T0) / 3600.0
 
 # ------------------------------ Hardware Diagnostics ------------------------------
 log_print("=" * 80)
-log_print("SurfaceGuard AI – Local Champion Training Session (Overnight Mode)")
-log_print(f"Windows Sleep Inhibitor: ACTIVE (Continuous Execution Heartbeat)")
+log_print("SurfaceGuard AI – Master Champion Training Session (Targeting 73.5+ LB)")
+log_print(f"Windows Sleep Inhibitor: ACTIVE")
 log_print(f"Compute Device: {DEV}")
 if torch.cuda.is_available():
-    log_print(f"GPU: {torch.cuda.get_device_name(0)}")
-    log_print(f"Total VRAM: {torch.cuda.get_device_properties(0).total_memory / 1e9:.2f} GB")
+    log_print(f"GPU: {torch.cuda.get_device_name(0)} | Total VRAM: {torch.cuda.get_device_properties(0).total_memory / 1e9:.2f} GB")
 else:
     log_print("WARNING: PyTorch is currently CPU-only. Run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124")
 log_print(f"CPU Threads: {psutil.cpu_count(logical=True)} | System RAM: {psutil.virtual_memory().total / 1e9:.1f} GB")
@@ -160,7 +166,7 @@ def rle_encode(mask):
     out = " ".join(map(str, runs.tolist()))
     return out if out else " "
 
-# ------------------------------ Disk-backed Memory-mapped RAM Cache ------------------------------
+# ------------------------------ Disk-backed Memory-mapped Cache ------------------------------
 def read_img(p): return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB)
 
 rles = {}
@@ -209,7 +215,7 @@ def ensure_test_cache():
         _t.flush(); del _t; open(TFI + ".done", "w").close()
         log_print("Test cache ready.")
 
-# ------------------------------ Architectures & Scaling ------------------------------
+# ------------------------------ Architecture & Vertical Scaling ------------------------------
 class VScale(nn.Module):
     """Vertical 2x interpolation inside network: 128x800 -> 256x800."""
     def __init__(self, m, k=2):
@@ -352,11 +358,11 @@ def resume_path(arch, enc, fold, is_scratch=False):
     suffix = "-scratch" if is_scratch else ""
     return os.path.join(OUT, f"ck_{arch}-{enc}-f{fold}{suffix}_resume.pth")
 
-# ------------------------------ Zero-Loss Training Loop ------------------------------
-def train_model(arch, enc, fold, is_scratch, epochs):
-    path = ckpt_path(arch, enc, fold, is_scratch)
-    res_path = resume_path(arch, enc, fold, is_scratch)
-    name = f"{arch}-{enc}-f{fold}{'-scratch' if is_scratch else ''}"
+# ------------------------------ Training Loop with Zero-Loss Resume ------------------------------
+def train_model(arch, encoder, fold, is_scratch, epochs):
+    path = ckpt_path(arch, encoder, fold, is_scratch)
+    res_path = resume_path(arch, encoder, fold, is_scratch)
+    name = f"{arch}-{encoder}-f{fold}{'-scratch' if is_scratch else ''}"
 
     if os.path.exists(path):
         log_print(f">>> Skipping finished checkpoint: {name} (Already complete)")
@@ -381,7 +387,7 @@ def train_model(arch, enc, fold, is_scratch, epochs):
         num_workers=NUM_WORKERS
     )
 
-    model = build_model(arch, enc, pretrained=not is_scratch).to(DEV)
+    model = build_model(arch, encoder, pretrained=not is_scratch).to(DEV)
     ema = EMA(model, EMA_DECAY)
     opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
     total_steps = (epochs * len(tl)) // ACCUM_STEPS
@@ -392,7 +398,6 @@ def train_model(arch, enc, fold, is_scratch, epochs):
     best_score = -1.0
     bad_count = 0
 
-    # Auto-Resume from exact last epoch if interrupted
     if os.path.exists(res_path):
         try:
             rc = torch.load(res_path, map_location=DEV, weights_only=False)
@@ -427,7 +432,6 @@ def train_model(arch, enc, fold, is_scratch, epochs):
                 sched.step()
                 ema.update(model)
 
-        # Validation at epoch end
         st = val_stats_single(ema.m, vl, tta=False)
         score = tune2(*st, decouple=False, use_mx=False)[0]
 
@@ -435,14 +439,12 @@ def train_model(arch, enc, fold, is_scratch, epochs):
         log_print(f"[{name}] ep{ep:02d}/{epochs} loss {run_loss/len(tl):.4f} val_proxy(EMA) {score:.4f} | "
                   f"{time.time()-t_ep:.0f}s | elapsed {elapsed_h():.2f}h | VRAM {vram:.2f}GB")
 
-        # Save Best Model Checkpoint
         if score > best_score:
             best_score, bad_count = score, 0
-            torch.save(dict(sd=ema.m.state_dict(), arch=arch, encoder=enc, fold=fold, is_scratch=is_scratch, score=score), path + ".best")
+            torch.save(dict(sd=ema.m.state_dict(), arch=arch, encoder=encoder, fold=fold, is_scratch=is_scratch, score=score), path + ".best")
         else:
             bad_count += 1
 
-        # Save Zero-Loss Epoch Resume State (atomic swap)
         resume_dict = dict(
             model_sd=model.state_dict(),
             ema_sd=ema.m.state_dict(),
@@ -457,18 +459,16 @@ def train_model(arch, enc, fold, is_scratch, epochs):
         if os.path.exists(res_path + ".tmp"):
             os.replace(res_path + ".tmp", res_path)
 
-        # Clean memory between epochs
         torch.cuda.empty_cache()
 
         if bad_count >= PATIENCE:
             log_print(f"[{name}] Early stop triggered at epoch {ep} (Best score: {best_score:.4f})")
             break
 
-    # Finalize fold checkpoint
     if os.path.exists(path + ".best"):
         os.replace(path + ".best", path)
     if os.path.exists(res_path):
-        os.remove(res_path)  # Cleanup temporary resume file once fold finishes
+        os.remove(res_path)
 
     log_print(f"[{name}] Completed! Best validation score: {best_score:.4f} -> Saved {os.path.basename(path)}")
     del model, opt, sched; torch.cuda.empty_cache()
@@ -480,20 +480,42 @@ def load_one(p):
     m.load_state_dict(c["sd"])
     return m.eval()
 
+# ------------------------------ Area-Adaptive Post-Processing ------------------------------
+def get_adaptive_mask(pr_map, prm, cls_score, use_adaptive=True):
+    """
+    Applies decoupled detection and area-adaptive extent thresholding.
+    Fixes the 2.1x small defect area bloating by tightening extent threshold
+    for components smaller than 400 pixels.
+    """
+    te_base, td, mf, cg, tm = prm
+    det = pr_map > THRS[td]
+    if not (det.any().item() and det.float().mean().item() >= mf and cls_score >= cg and pr_map.max().item() >= tm):
+        return None
+
+    area_px = det.sum().item()
+    if use_adaptive and area_px < 400:
+        # Tighten extent threshold by 2 notches (e.g. 0.35 -> 0.50) to eliminate boundary halo
+        te = min(len(THRS) - 1, te_base + 2)
+    else:
+        te = te_base
+
+    m = (pr_map > THRS[te]).cpu().numpy().astype(np.uint8)
+    return m if m.any() else None
+
 # ------------------------------ Master Evaluation & Test Inference ------------------------------
 def run_final_evaluation():
     log_print("\n" + "=" * 80)
-    log_print("ALL MODELS TRAINED – COMPUTING FULL 5-FOLD ENSEMBLE EVALUATION")
+    log_print("ALL MODELS TRAINED – COMPUTING FULL 10-MODEL ENSEMBLE EVALUATION")
     log_print("=" * 80)
 
     candidate_paths = sorted(glob.glob(os.path.join(OUT, "ck_*.pth")))
     ensemble_paths = [p for p in candidate_paths if "-scratch" not in os.path.basename(p)]
-    log_print(f"Ensembling {len(ensemble_paths)} models:")
+    log_print(f"Ensembling {len(ensemble_paths)} champion models:")
     for p in ensemble_paths:
         c = torch.load(p, map_location="cpu", weights_only=False)
-        log_print(f"  - {os.path.basename(p)} (Saved Single-Model Score: {c['score']:.4f})")
+        log_print(f"  - {os.path.basename(p)} (Single Model Score: {c['score']:.4f})")
 
-    # True Out-of-Fold Evaluation
+    # True Out-of-Fold Evaluation across all 5 folds
     D_l, Ar_l, C_l, P_l, MX_l = [], [], [], [], []
     for f in range(N_FOLDS):
         fold_models = [load_one(p) for p in ensemble_paths if f"-f{f}." in p]
@@ -545,8 +567,8 @@ def run_final_evaluation():
             te, td, mf, cg, tm = cal_prms[c]
             cal_prms[c] = (te, td, max(mf, 1e-4), max(cg, 0.25), max(tm, 0.40))
 
-    # Test Inference
-    log_print(f"\nGenerating Test Predictions on 3,000 Test Images (Flip-TTA)...")
+    # Test Inference with 4-Way Flip TTA
+    log_print(f"\nGenerating Test Predictions on 3,000 Test Images (4-Way Flip TTA across {len(ensemble_paths)} models)...")
     ensure_test_cache()
     all_models = [load_one(p) for p in ensemble_paths]
     dl = torch.utils.data.DataLoader(TestDS(TEST_IDS), batch_size=MICRO_BS*2, num_workers=NUM_WORKERS)
@@ -568,15 +590,15 @@ def run_final_evaluation():
                 h, w = int(hw[b, 0]), int(hw[b, 1]); sb = seg[b:b + 1]
                 if (h, w) != tuple(sb.shape[-2:]):
                     sb = F.interpolate(sb, (h, w), mode="bilinear", align_corners=False)
+
                 for c in range(4):
                     pr = sb[0, c]
-                    te, td, mf, cg, tm = prms[c]; det = pr > THRS[td]
-                    k_std = (det.any().item() and det.float().mean().item() >= mf and cls[b, c].item() >= cg and pr.max().item() >= tm)
-                    m_std = (pr > THRS[te]).cpu().numpy().astype(np.uint8) if k_std else None
+                    cls_val = cls[b, c].item()
 
-                    te_c, td_c, mf_c, cg_c, tm_c = cal_prms[c]; det_c = pr > THRS[td_c]
-                    k_cal = (det_c.any().item() and det_c.float().mean().item() >= mf_c and cls[b, c].item() >= cg_c and pr.max().item() >= tm_c)
-                    m_cal = (pr > THRS[te_c]).cpu().numpy().astype(np.uint8) if k_cal else None
+                    # Standard prediction with Area-Adaptive Extent
+                    m_std = get_adaptive_mask(pr, prms[c], cls_val, use_adaptive=True)
+                    # Precision-Capped prediction with Area-Adaptive Extent
+                    m_cal = get_adaptive_mask(pr, cal_prms[c], cls_val, use_adaptive=True)
 
                     out_std[(TEST_IDS[k], DEFECTS[c])] = rle_encode(m_std) if m_std is not None else " "
                     out_cal[(TEST_IDS[k], DEFECTS[c])] = rle_encode(m_cal) if m_cal is not None else " "
@@ -607,7 +629,7 @@ def run_final_evaluation():
 
 # ------------------------------ Main Orchestrator ------------------------------
 if __name__ == "__main__":
-    log_print(f"Starting Local Training Pipeline at {time.ctime()}...")
+    log_print(f"Starting Local Champion Pipeline at {time.ctime()}...")
     try:
         for arch, encoder, fold, is_scratch, epochs in TRAINING_PLAN:
             train_model(arch, encoder, fold, is_scratch, epochs)

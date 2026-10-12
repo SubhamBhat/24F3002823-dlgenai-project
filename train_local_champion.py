@@ -91,34 +91,41 @@ if WANDB_API_KEY:
 else:
     WB_MODE = "offline"
 
-# Full 73.5+ Champion Training Plan:
+# Full 75+ Leaderboard Champion Training Plan:
 # (arch, encoder, fold, is_scratch, epochs)
 TRAINING_PLAN = [
-    # 1. Course Non-Negotiable Requirement: From-scratch baseline (Fold 0, 12 epochs)
-    ("UnetSC", "resnet18", 0, True, 12),
+    # 1. Course Requirement #1: From-scratch baseline (Fold 0, 15 epochs, logged to W&B)
+    ("UnetSC", "resnet18", 0, True, 15),
 
-    # 2. Champion Family 1: UnetHR-resnet34 (5 Folds, 20 epochs each)
-    ("UnetHR", "resnet34", 0, False, 20),
-    ("UnetHR", "resnet34", 1, False, 20),
-    ("UnetHR", "resnet34", 2, False, 20),
-    ("UnetHR", "resnet34", 3, False, 20),
-    ("UnetHR", "resnet34", 4, False, 20),
+    # 2. Champion Architecture 1: UnetHR-resnet34 (5 Folds, 32 epochs each)
+    ("UnetHR", "resnet34", 0, False, 32),
+    ("UnetHR", "resnet34", 1, False, 32),
+    ("UnetHR", "resnet34", 2, False, 32),
+    ("UnetHR", "resnet34", 3, False, 32),
+    ("UnetHR", "resnet34", 4, False, 32),
 
-    # 3. Champion Family 2: UnetHR-resnext50_32x4d (5 Folds, 18 epochs each)
-    ("UnetHR", "resnext50_32x4d", 0, False, 18),
-    ("UnetHR", "resnext50_32x4d", 1, False, 18),
-    ("UnetHR", "resnext50_32x4d", 2, False, 18),
-    ("UnetHR", "resnext50_32x4d", 3, False, 18),
-    ("UnetHR", "resnext50_32x4d", 4, False, 18),
+    # 3. Champion Architecture 2: UnetHR-resnext50_32x4d (5 Folds, 30 epochs each)
+    ("UnetHR", "resnext50_32x4d", 0, False, 30),
+    ("UnetHR", "resnext50_32x4d", 1, False, 30),
+    ("UnetHR", "resnext50_32x4d", 2, False, 30),
+    ("UnetHR", "resnext50_32x4d", 3, False, 30),
+    ("UnetHR", "resnext50_32x4d", 4, False, 30),
+
+    # 4. Champion Architecture 3: UnetHR-efficientnet-b3 (5 Folds, 30 epochs each)
+    ("UnetHR", "efficientnet-b3", 0, False, 30),
+    ("UnetHR", "efficientnet-b3", 1, False, 30),
+    ("UnetHR", "efficientnet-b3", 2, False, 30),
+    ("UnetHR", "efficientnet-b3", 3, False, 30),
+    ("UnetHR", "efficientnet-b3", 4, False, 30),
 ]
 
 MICRO_BS = 8
 ACCUM_STEPS = 2
 EFFECTIVE_BS = MICRO_BS * ACCUM_STEPS
 LR = 3.5e-4
-EMA_DECAY = 0.999
-PATIENCE = 7
-NUM_WORKERS = 0  # 0 is fastest and 100% crash-proof on Windows with memory-mapped data
+EMA_DECAY = 0.9995  # Extra smooth EMA for deep convergence
+PATIENCE = 9        # Generous patience allowing models to escape local plateaus
+NUM_WORKERS = 0     # 0 is fastest and 100% crash-proof on Windows with memory-mapped data
 
 THRS = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50, 0.60, 0.70, 0.80]
 MIN_FRACS = [1e-5, 1e-4, 3e-4, 6e-4, 1e-3, 2e-3, 4e-3, 8e-3]

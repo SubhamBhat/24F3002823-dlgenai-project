@@ -1,7 +1,7 @@
 """
 ========================================================================================
 SurfaceGuard AI – Master Champion Pipeline (Targeting 73.5+ LB Score)
-Engineered for: AMD Ryzen 5000 + NVIDIA GeForce RTX 3050 (4GB VRAM)
+Engineered for: AMD Ryzen 5000 + NVIDIA GeForce RTX 3050 (4GB VRAM) on Windows
 ========================================================================================
 Key Innovations for 73.5+:
 1. 10-Model Diverse Champion Ensemble:
@@ -21,7 +21,8 @@ Key Innovations for 73.5+:
    - Windows Sleep Inhibitor heartbeat thread keeps the system awake.
    - Zero-Loss Resume saves full state at every epoch.
    - Persistent logging to 'training_overnight.log'.
-   - 4GB VRAM safety via micro-batch 4 + gradient accumulation 4 + AMP.
+   - 4GB VRAM safety via micro-batch 8 + gradient accumulation 2 + AMP (~2.1 GB VRAM).
+   - Weights & Biases logging enabled (online if WANDB_API_KEY present, offline otherwise).
 ========================================================================================
 """
 
@@ -35,6 +36,7 @@ from albumentations.pytorch import ToTensorV2
 import segmentation_models_pytorch as smp
 from sklearn.model_selection import StratifiedKFold
 from sklearn.metrics import roc_auc_score
+import wandb
 
 warnings.filterwarnings("ignore")
 
@@ -52,9 +54,6 @@ def _keep_awake_heartbeat():
         except Exception:
             pass
         time.sleep(30)
-
-heartbeat_thread = threading.Thread(target=_keep_awake_heartbeat, daemon=True)
-heartbeat_thread.start()
 
 # ------------------------------ Persistent Logger ------------------------------
 LOG_FILE = "training_overnight.log"
@@ -80,34 +79,46 @@ os.makedirs(CACHE, exist_ok=True)
 DEFECTS = ["defect_a", "defect_b", "defect_c", "defect_d"]
 N_FOLDS = 5
 
+# W&B Configuration
+WANDB_PROJECT = os.environ.get("WANDB_PROJECT", "surfaceguard-ai")
+WANDB_API_KEY = os.environ.get("WANDB_API_KEY", "")
+if WANDB_API_KEY:
+    try:
+        wandb.login(key=WANDB_API_KEY)
+        WB_MODE = "online"
+    except Exception:
+        WB_MODE = "offline"
+else:
+    WB_MODE = "offline"
+
 # Full 73.5+ Champion Training Plan:
 # (arch, encoder, fold, is_scratch, epochs)
 TRAINING_PLAN = [
-    # 1. Course Non-Negotiable Requirement: From-scratch baseline (Fold 0, 15 epochs)
-    ("UnetSC", "resnet18", 0, True, 15),
+    # 1. Course Non-Negotiable Requirement: From-scratch baseline (Fold 0, 12 epochs)
+    ("UnetSC", "resnet18", 0, True, 12),
 
-    # 2. Champion Family 1: UnetHR-resnet34 (5 Folds, 28 epochs each)
-    ("UnetHR", "resnet34", 0, False, 28),
-    ("UnetHR", "resnet34", 1, False, 28),
-    ("UnetHR", "resnet34", 2, False, 28),
-    ("UnetHR", "resnet34", 3, False, 28),
-    ("UnetHR", "resnet34", 4, False, 28),
+    # 2. Champion Family 1: UnetHR-resnet34 (5 Folds, 20 epochs each)
+    ("UnetHR", "resnet34", 0, False, 20),
+    ("UnetHR", "resnet34", 1, False, 20),
+    ("UnetHR", "resnet34", 2, False, 20),
+    ("UnetHR", "resnet34", 3, False, 20),
+    ("UnetHR", "resnet34", 4, False, 20),
 
-    # 3. Champion Family 2: UnetHR-resnext50_32x4d (5 Folds, 25 epochs each)
-    ("UnetHR", "resnext50_32x4d", 0, False, 25),
-    ("UnetHR", "resnext50_32x4d", 1, False, 25),
-    ("UnetHR", "resnext50_32x4d", 2, False, 25),
-    ("UnetHR", "resnext50_32x4d", 3, False, 25),
-    ("UnetHR", "resnext50_32x4d", 4, False, 25),
+    # 3. Champion Family 2: UnetHR-resnext50_32x4d (5 Folds, 18 epochs each)
+    ("UnetHR", "resnext50_32x4d", 0, False, 18),
+    ("UnetHR", "resnext50_32x4d", 1, False, 18),
+    ("UnetHR", "resnext50_32x4d", 2, False, 18),
+    ("UnetHR", "resnext50_32x4d", 3, False, 18),
+    ("UnetHR", "resnext50_32x4d", 4, False, 18),
 ]
 
-MICRO_BS = 4
-ACCUM_STEPS = 4
+MICRO_BS = 8
+ACCUM_STEPS = 2
 EFFECTIVE_BS = MICRO_BS * ACCUM_STEPS
 LR = 3.5e-4
 EMA_DECAY = 0.999
-PATIENCE = 10
-NUM_WORKERS = 4
+PATIENCE = 7
+NUM_WORKERS = 0  # 0 is fastest and 100% crash-proof on Windows with memory-mapped data
 
 THRS = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.50, 0.60, 0.70, 0.80]
 MIN_FRACS = [1e-5, 1e-4, 3e-4, 6e-4, 1e-3, 2e-3, 4e-3, 8e-3]
@@ -125,20 +136,6 @@ seed_all()
 
 T0 = time.time()
 def elapsed_h(): return (time.time() - T0) / 3600.0
-
-# ------------------------------ Hardware Diagnostics ------------------------------
-log_print("=" * 80)
-log_print("SurfaceGuard AI – Master Champion Training Session (Targeting 73.5+ LB)")
-log_print(f"Windows Sleep Inhibitor: ACTIVE")
-log_print(f"Compute Device: {DEV}")
-if torch.cuda.is_available():
-    log_print(f"GPU: {torch.cuda.get_device_name(0)} | Total VRAM: {torch.cuda.get_device_properties(0).total_memory / 1e9:.2f} GB")
-else:
-    log_print("WARNING: PyTorch is currently CPU-only. Run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124")
-log_print(f"CPU Threads: {psutil.cpu_count(logical=True)} | System RAM: {psutil.virtual_memory().total / 1e9:.1f} GB")
-log_print(f"Micro-batch: {MICRO_BS} | Gradient Accumulation: {ACCUM_STEPS} | Effective Batch: {EFFECTIVE_BS}")
-log_print(f"Log File: {os.path.abspath(LOG_FILE)}")
-log_print("=" * 80)
 
 # ------------------------------ Data Inspection & RLE ------------------------------
 df = pd.read_csv(TRAIN_CSV)
@@ -166,7 +163,7 @@ def rle_encode(mask):
     out = " ".join(map(str, runs.tolist()))
     return out if out else " "
 
-# ------------------------------ Disk-backed Memory-mapped Cache ------------------------------
+# ------------------------------ Memory-mapped Cache Initialization ------------------------------
 def read_img(p): return cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB)
 
 rles = {}
@@ -180,29 +177,41 @@ SPLITS = list(StratifiedKFold(N_FOLDS, shuffle=True, random_state=42).split(IDS,
 
 FI = os.path.join(CACHE, "imgs.npy")
 FM = os.path.join(CACHE, "masks.npy")
-if not (os.path.exists(FI + ".done") and os.path.exists(FM + ".done")):
-    log_print("Building high-speed memory-mapped cache on local disk...")
-    t_c = time.time()
-    _im = np.lib.format.open_memmap(FI, mode="w+", dtype=np.uint8, shape=(len(IDS), H0, W0, 3))
-    def _load(i): _im[i] = read_img(os.path.join(TRAIN_DIR, f"{IDS[i]}.jpg"))
-    with ThreadPoolExecutor(NUM_WORKERS * 2) as ex:
-        list(ex.map(_load, range(len(IDS))))
-    _im.flush(); del _im
 
-    _mk = np.lib.format.open_memmap(FM, mode="w+", dtype=np.uint8, shape=(len(IDS), H0, W0, 4))
-    for i, iid in enumerate(IDS):
-        for c in range(4):
-            if rles[iid][c].strip():
-                _mk[i, :, :, c] = rle_decode(rles[iid][c], (H0, W0))
-    _mk.flush(); del _mk
-    open(FI + ".done", "w").close(); open(FM + ".done", "w").close()
-    log_print(f"Memory-mapped RAM cache built in {time.time()-t_c:.1f}s")
-IMGS = np.load(FI, mmap_mode="r")
-MASKS = np.load(FM, mmap_mode="r")
+def init_train_cache():
+    if not (os.path.exists(FI + ".done") and os.path.exists(FM + ".done")):
+        log_print("Building high-speed memory-mapped cache on local disk...")
+        t_c = time.time()
+        _im = np.lib.format.open_memmap(FI, mode="w+", dtype=np.uint8, shape=(len(IDS), H0, W0, 3))
+        def _load(i): _im[i] = read_img(os.path.join(TRAIN_DIR, f"{IDS[i]}.jpg"))
+        with ThreadPoolExecutor(8) as ex:
+            list(ex.map(_load, range(len(IDS))))
+        _im.flush(); del _im
+
+        _mk = np.lib.format.open_memmap(FM, mode="w+", dtype=np.uint8, shape=(len(IDS), H0, W0, 4))
+        for i, iid in enumerate(IDS):
+            for c in range(4):
+                if rles[iid][c].strip():
+                    _mk[i, :, :, c] = rle_decode(rles[iid][c], (H0, W0))
+        _mk.flush(); del _mk
+        open(FI + ".done", "w").close(); open(FM + ".done", "w").close()
+        log_print(f"Memory-mapped cache built in {time.time()-t_c:.1f}s")
+
+IMGS = None
+MASKS = None
+
+def get_train_memmaps():
+    global IMGS, MASKS
+    if IMGS is None:
+        init_train_cache()
+        IMGS = np.load(FI, mmap_mode="r")
+        MASKS = np.load(FM, mmap_mode="r")
+    return IMGS, MASKS
 
 SUBDF = pd.read_csv(SAMPLE_SUB)
 TEST_IDS = SUBDF.image_id.unique()
 TFI = os.path.join(CACHE, "test_imgs.npy")
+
 def ensure_test_cache():
     if not os.path.exists(TFI + ".done"):
         log_print("Caching 3,000 test images...")
@@ -210,7 +219,7 @@ def ensure_test_cache():
         def _lt(i):
             im_ = read_img(os.path.join(TEST_DIR, f"{TEST_IDS[i]}.jpg"))
             _t[i] = im_
-        with ThreadPoolExecutor(NUM_WORKERS * 2) as ex:
+        with ThreadPoolExecutor(8) as ex:
             list(ex.map(_lt, range(len(TEST_IDS))))
         _t.flush(); del _t; open(TFI + ".done", "w").close()
         log_print("Test cache ready.")
@@ -265,18 +274,23 @@ def val_aug():
     return A.Compose([A.Normalize(), ToTensorV2(transpose_mask=True)])
 
 class CachedDS(torch.utils.data.Dataset):
-    def __init__(self, ix, aug): self.ix, self.aug = ix, aug
+    def __init__(self, ix, aug):
+        self.ix, self.aug = ix, aug
+        self.imgs, self.masks = get_train_memmaps()
     def __len__(self): return len(self.ix)
     def __getitem__(self, i):
         j = self.ix[i]
-        o = self.aug(image=np.array(IMGS[j]), mask=np.array(MASKS[j]))
+        o = self.aug(image=np.array(self.imgs[j]), mask=np.array(self.masks[j]))
         return o["image"], o["mask"].float()
 
 class TestDS(torch.utils.data.Dataset):
-    def __init__(self, ids): self.ids, self.aug = ids, val_aug()
+    def __init__(self, ids):
+        self.ids, self.aug = ids, val_aug()
+        ensure_test_cache()
+        self.test_imgs = np.load(TFI, mmap_mode="r")
     def __len__(self): return len(self.ids)
     def __getitem__(self, i):
-        img = read_img(os.path.join(TEST_DIR, f"{self.ids[i]}.jpg"))
+        img = np.array(self.test_imgs[i])
         h, w = img.shape[:2]
         return self.aug(image=img)["image"], torch.tensor([h, w])
 
@@ -382,7 +396,7 @@ def train_model(arch, encoder, fold, is_scratch, epochs):
     )
     vl = torch.utils.data.DataLoader(
         CachedDS(va_ix, val_aug()),
-        batch_size=MICRO_BS * 2,
+        batch_size=MICRO_BS,
         shuffle=False,
         num_workers=NUM_WORKERS
     )
@@ -413,6 +427,28 @@ def train_model(arch, encoder, fold, is_scratch, epochs):
         except Exception as ex:
             log_print(f"Resume load warning: {ex}. Starting from epoch 0.")
 
+    # W&B Run Init
+    wb_run = None
+    try:
+        wb_run = wandb.init(
+            project=WANDB_PROJECT,
+            name=name,
+            mode=WB_MODE,
+            reinit=True,
+            config=dict(
+                arch=arch,
+                encoder=encoder,
+                fold=fold,
+                is_scratch=is_scratch,
+                epochs=epochs,
+                lr=LR,
+                effective_bs=EFFECTIVE_BS,
+                ema_decay=EMA_DECAY
+            )
+        )
+    except Exception as ex:
+        log_print(f"W&B init warning: {ex}")
+
     for ep in range(start_epoch, epochs):
         model.train(); run_loss = 0.0; opt.zero_grad(set_to_none=True)
         t_ep = time.time()
@@ -436,8 +472,18 @@ def train_model(arch, encoder, fold, is_scratch, epochs):
         score = tune2(*st, decouple=False, use_mx=False)[0]
 
         vram = torch.cuda.memory_reserved(0) / 1e9 if DEV == "cuda" else 0.0
-        log_print(f"[{name}] ep{ep:02d}/{epochs} loss {run_loss/len(tl):.4f} val_proxy(EMA) {score:.4f} | "
+        cur_lr = sched.get_last_lr()[0]
+        avg_loss = run_loss / len(tl)
+
+        log_print(f"[{name}] ep{ep:02d}/{epochs} loss {avg_loss:.4f} val_proxy(EMA) {score:.4f} | "
                   f"{time.time()-t_ep:.0f}s | elapsed {elapsed_h():.2f}h | VRAM {vram:.2f}GB")
+
+        # Log to W&B
+        if wb_run:
+            try:
+                wandb.log(dict(epoch=ep, train_loss=avg_loss, val_proxy=score, lr=cur_lr, vram_gb=vram))
+            except Exception:
+                pass
 
         if score > best_score:
             best_score, bad_count = score, 0
@@ -471,6 +517,13 @@ def train_model(arch, encoder, fold, is_scratch, epochs):
         os.remove(res_path)
 
     log_print(f"[{name}] Completed! Best validation score: {best_score:.4f} -> Saved {os.path.basename(path)}")
+    if wb_run:
+        try:
+            wandb.log(dict(best_val_proxy=best_score))
+            wandb.finish()
+        except Exception:
+            pass
+
     del model, opt, sched; torch.cuda.empty_cache()
     return path
 
@@ -520,7 +573,7 @@ def run_final_evaluation():
     for f in range(N_FOLDS):
         fold_models = [load_one(p) for p in ensemble_paths if f"-f{f}." in p]
         if not fold_models: continue
-        vl = torch.utils.data.DataLoader(CachedDS(SPLITS[f][1], val_aug()), batch_size=MICRO_BS*2, num_workers=NUM_WORKERS)
+        vl = torch.utils.data.DataLoader(CachedDS(SPLITS[f][1], val_aug()), batch_size=MICRO_BS, num_workers=NUM_WORKERS)
 
         D, Ar, C, P, MX = [], [], [], [], []
         for x, y in vl:
@@ -571,7 +624,7 @@ def run_final_evaluation():
     log_print(f"\nGenerating Test Predictions on 3,000 Test Images (4-Way Flip TTA across {len(ensemble_paths)} models)...")
     ensure_test_cache()
     all_models = [load_one(p) for p in ensemble_paths]
-    dl = torch.utils.data.DataLoader(TestDS(TEST_IDS), batch_size=MICRO_BS*2, num_workers=NUM_WORKERS)
+    dl = torch.utils.data.DataLoader(TestDS(TEST_IDS), batch_size=MICRO_BS, num_workers=NUM_WORKERS)
 
     out_std, out_cal, k = {}, {}, 0
     with torch.no_grad():
@@ -629,7 +682,24 @@ def run_final_evaluation():
 
 # ------------------------------ Main Orchestrator ------------------------------
 if __name__ == "__main__":
-    log_print(f"Starting Local Champion Pipeline at {time.ctime()}...")
+    # Start Windows sleep prevention heartbeat
+    heartbeat_thread = threading.Thread(target=_keep_awake_heartbeat, daemon=True)
+    heartbeat_thread.start()
+
+    log_print("=" * 80)
+    log_print("SurfaceGuard AI – Master Champion Training Session (Targeting 73.5+ LB)")
+    log_print("Windows Sleep Inhibitor: ACTIVE")
+    log_print(f"Compute Device: {DEV}")
+    if torch.cuda.is_available():
+        log_print(f"GPU: {torch.cuda.get_device_name(0)} | Total VRAM: {torch.cuda.get_device_properties(0).total_memory / 1e9:.2f} GB")
+    else:
+        log_print("WARNING: Running on CPU.")
+    log_print(f"CPU Threads: {psutil.cpu_count(logical=True)} | System RAM: {psutil.virtual_memory().total / 1e9:.1f} GB")
+    log_print(f"Micro-batch: {MICRO_BS} | Gradient Accumulation: {ACCUM_STEPS} | Effective Batch: {EFFECTIVE_BS}")
+    log_print(f"W&B Project: {WANDB_PROJECT} | Logging Mode: {WB_MODE}")
+    log_print(f"Log File: {os.path.abspath(LOG_FILE)}")
+    log_print("=" * 80)
+
     try:
         for arch, encoder, fold, is_scratch, epochs in TRAINING_PLAN:
             train_model(arch, encoder, fold, is_scratch, epochs)

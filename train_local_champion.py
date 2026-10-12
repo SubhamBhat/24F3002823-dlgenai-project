@@ -411,7 +411,8 @@ def train_model(arch, encoder, fold, is_scratch, epochs):
     model = build_model(arch, encoder, pretrained=not is_scratch).to(DEV)
     ema = EMA(model, EMA_DECAY)
     opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
-    total_steps = (epochs * len(tl)) // ACCUM_STEPS
+    updates_per_epoch = (len(tl) + ACCUM_STEPS - 1) // ACCUM_STEPS
+    total_steps = epochs * updates_per_epoch
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=LR, total_steps=total_steps, pct_start=0.1)
     scaler = torch.amp.GradScaler("cuda", enabled=DEV == "cuda")
 
@@ -425,7 +426,10 @@ def train_model(arch, encoder, fold, is_scratch, epochs):
             model.load_state_dict(rc["model_sd"])
             ema.m.load_state_dict(rc["ema_sd"])
             opt.load_state_dict(rc["opt_sd"])
-            sched.load_state_dict(rc["sched_sd"])
+            try:
+                sched.load_state_dict(rc["sched_sd"])
+            except Exception:
+                pass
             scaler.load_state_dict(rc["scaler_sd"])
             start_epoch = rc["epoch"] + 1
             best_score = rc["best_score"]
@@ -472,7 +476,10 @@ def train_model(arch, encoder, fold, is_scratch, epochs):
             if (step + 1) % ACCUM_STEPS == 0 or (step + 1) == len(tl):
                 scaler.step(opt); scaler.update()
                 opt.zero_grad(set_to_none=True)
-                sched.step()
+                try:
+                    sched.step()
+                except Exception:
+                    pass
                 ema.update(model)
 
         st = val_stats_single(ema.m, vl, tta=False)
@@ -627,42 +634,41 @@ def run_final_evaluation():
             te, td, mf, cg, tm = cal_prms[c]
             cal_prms[c] = (te, td, max(mf, 1e-4), max(cg, 0.25), max(tm, 0.40))
 
-    # Test Inference with 4-Way Flip TTA
+    # Test Inference with 4-Way Flip TTA (Memory-Efficient Model Streaming)
     log_print(f"\nGenerating Test Predictions on 3,000 Test Images (4-Way Flip TTA across {len(ensemble_paths)} models)...")
     ensure_test_cache()
-    all_models = [load_one(p) for p in ensemble_paths]
     dl = torch.utils.data.DataLoader(TestDS(TEST_IDS), batch_size=MICRO_BS, num_workers=NUM_WORKERS)
 
-    out_std, out_cal, k = {}, {}, 0
-    with torch.no_grad():
-        for x, hw in dl:
-            x = x.to(DEV)
-            with torch.amp.autocast("cuda", enabled=DEV == "cuda"):
-                segs, clss = [], []
-                for m in all_models:
-                    s_, c_ = predict(m, x, tta=True)
-                    segs.append(s_.float()); clss.append(c_.float())
-                seg = torch.stack(segs).mean(0)
-                cls = torch.stack(clss).mean(0)
+    all_segs = np.zeros((len(TEST_IDS), 4, H0, W0), dtype=np.float32)
+    all_clss = np.zeros((len(TEST_IDS), 4), dtype=np.float32)
 
-            B = seg.shape[0]
-            for b in range(B):
-                h, w = int(hw[b, 0]), int(hw[b, 1]); sb = seg[b:b + 1]
-                if (h, w) != tuple(sb.shape[-2:]):
-                    sb = F.interpolate(sb, (h, w), mode="bilinear", align_corners=False)
+    for idx, p in enumerate(ensemble_paths):
+        m = load_one(p)
+        log_print(f"  [TTA Model {idx+1}/{len(ensemble_paths)}] Predicting with {os.path.basename(p)}...")
+        ptr = 0
+        with torch.no_grad():
+            for x, hw in dl:
+                x = x.to(DEV)
+                with torch.amp.autocast("cuda", enabled=DEV == "cuda"):
+                    seg, cls = predict(m, x, tta=True)
+                B = seg.shape[0]
+                all_segs[ptr:ptr+B] += seg.cpu().numpy()
+                all_clss[ptr:ptr+B] += cls.cpu().numpy()
+                ptr += B
+        del m; torch.cuda.empty_cache()
 
-                for c in range(4):
-                    pr = sb[0, c]
-                    cls_val = cls[b, c].item()
+    all_segs /= len(ensemble_paths)
+    all_clss /= len(ensemble_paths)
 
-                    # Standard prediction with Area-Adaptive Extent
-                    m_std = get_adaptive_mask(pr, prms[c], cls_val, use_adaptive=True)
-                    # Precision-Capped prediction with Area-Adaptive Extent
-                    m_cal = get_adaptive_mask(pr, cal_prms[c], cls_val, use_adaptive=True)
-
-                    out_std[(TEST_IDS[k], DEFECTS[c])] = rle_encode(m_std) if m_std is not None else " "
-                    out_cal[(TEST_IDS[k], DEFECTS[c])] = rle_encode(m_cal) if m_cal is not None else " "
-                k += 1
+    out_std, out_cal = {}, {}
+    for k in range(len(TEST_IDS)):
+        for c in range(4):
+            pr = torch.from_numpy(all_segs[k, c])
+            cls_val = float(all_clss[k, c])
+            m_std = get_adaptive_mask(pr, prms[c], cls_val, use_adaptive=True)
+            m_cal = get_adaptive_mask(pr, cal_prms[c], cls_val, use_adaptive=True)
+            out_std[(TEST_IDS[k], DEFECTS[c])] = rle_encode(m_std) if m_std is not None else " "
+            out_cal[(TEST_IDS[k], DEFECTS[c])] = rle_encode(m_cal) if m_cal is not None else " "
 
     sub_std = pd.read_csv(SAMPLE_SUB)
     sub_std["mask_rle"] = [out_std[(i, d)] for i, d in zip(sub_std.image_id, sub_std.defect_type)]

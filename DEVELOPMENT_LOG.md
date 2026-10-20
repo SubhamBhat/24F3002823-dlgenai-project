@@ -27,6 +27,8 @@
 | **2026-10-15** | `generate_final_submission.py` | Master 10-model leak-free 5-fold OOF tuning + 40-pass flip TTA inference | Master OOF Proxy: **0.6680**; LB: **0.66277** |
 | **2026-10-15** | `diagnose_fold0.py` | Per-defect error decomposition by GT-size quartile, detection recall, mask bloat, oracle threshold bounds | Pinpointed small defect bottleneck: defect_a recall 0.736, defect_b bloat 1.41× |
 | **2026-10-16 – 10-17** | `kaggle_experiments_fold0.py` | Controlled 12-epoch variant benchmarks (E0 Base, E1 2×2 upscale, E2 UnetPlusPlus, E3 Lovász) on V100 GPU | E0: 0.6158, **E1 (2×2): 0.6327 (+0.017)**, E2: 0.6252, E3: 0.5334 |
+| **2026-10-19 – 10-20** | `convnext_experiment.py`, `train_convnext_5folds.py`, `generate_convnext_submission.py` | ImageNet-22K Pretrained Backbone Upgrade: ConvNeXt-Base (`tu-convnext_base.fb_in22k_ft_in1k`) + 2×2 isotropic scaling + EMA + compound loss | F0: 0.6957, F1: 0.7034, F2: 0.7209. **3-Fold OOF: 0.7525**. **Public LB: 0.72463** (Record High) |
+| **2026-10-20** | `train_074_pipeline.py`, `vm_setup.sh` | Dual-backbone heterogeneous ensemble (ConvNeXt-Base + Swin-Base Transformer IN-22K), 20-epoch schedule with early stopping, BS=16 on 32GB V100 | Fold 0 ConvNeXt reached **0.7217** single-fold peak; pipeline targets **0.740+** |
 
 ---
 
@@ -45,3 +47,11 @@
 3. **Loss Dynamics**:
    - Lovász loss alone (`E3`) converged too slowly on short schedules (score 0.5334 vs 0.6158).
    - Compound loss ($0.40 \text{ BCE} + 0.30 \text{ PosDice} + 0.20 \text{ BatchDice} + 0.10 \text{ ClsBCE}$) with exponential moving average (EMA) produced the most consistent training stability across all folds.
+
+4. **Backbone Pretraining Scale (ImageNet-1K vs ImageNet-22K)**:
+   - Upgrading from IN-1K backbones (ResNet34/ResNeXt50) to ImageNet-22K pretrained representations (`convnext_base.fb_in22k_ft_in1k`) produced the single largest leap of the project: +0.080 on single-fold proxy (0.6158 -> 0.6957 -> 0.7217) and **0.72463 on Public LB**.
+   - 21,841-class pretraining enables the model to accurately segment rare defect boundaries (`defect_a` and `defect_b`) without false positive noise.
+
+5. **Submission Verification & Formatting**:
+   - Kaggle's evaluation pipeline requires an `ID` index matching `sample_submission.csv`.
+   - Empty mask entries must contain a whitespace character `' '` to avoid being parsed as `NaN` / `NULL`.

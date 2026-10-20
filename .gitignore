@@ -7,4 +7,6 @@ wandb/
 *.pth
 *.pth.*
 *.tmp
+submission*.csv
+diagnose*.csv
 __pycache__/

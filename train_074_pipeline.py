@@ -1,7 +1,7 @@
 # ==============================================================================
 # SurfaceGuard: Dual-Backbone Heterogeneous Ensemble Pipeline for 0.74+
-# Backbone 1: ConvNeXt-Base (tu-convnext_base.fb_in22k_ft_in1k)
-# Backbone 2: Swin-Base Transformer (tu-swin_base_patch4_window7_224.ms_in22k)
+# Model Family 1: ConvNeXt-Base (tu-convnext_base.fb_in22k_ft_in1k) - Folds 0 & 1
+# Model Family 2: ConvNeXt-V2   (tu-convnextv2_base.fcmae_ft_in22k_in1k) - Fold 0 & 1
 # Target: 0.740+ Public Leaderboard Score via Architectural Diversity
 # ==============================================================================
 import os, glob, time, random, copy, warnings
@@ -40,19 +40,19 @@ except Exception as e:
 # ------------------------------------------------------------------------------
 # ENSEMBLE CONFIGURATION
 # ------------------------------------------------------------------------------
-MODELS_TO_TRAIN = [
-    # Model 1: ConvNeXt-Base (Modern ConvNet, IN-22K)
+MODELS_TO_RUN = [
+    # Model 1: ConvNeXt-Base (Already trained!)
     dict(name="convnext_base", encoder="tu-convnext_base.fb_in22k_ft_in1k", folds=[0, 1], lr=4e-4),
-    # Model 2: Swin-Base Transformer (Shifted-Window Attention, IN-22K)
-    dict(name="swin_base",     encoder="tu-swin_base_patch4_window7_224.ms_in22k", folds=[0, 1], lr=3e-4),
+    # Model 2: ConvNeXt-V2 (FCMAE Masked Autoencoder Pretraining + IN-22K)
+    dict(name="convnextv2_base", encoder="tu-convnextv2_base.fcmae_ft_in22k_in1k", folds=[0, 1], lr=3.5e-4),
 ]
 
 EPOCHS      = 20        # Max 20 epochs per model
-PATIENCE    = 4         # Early stopping: stop if no improvement for 4 consecutive epochs
-EMA_DECAY   = 0.999
-BS          = 16        # Direct batch size 16 fully utilizes 32GB VRAM
-ACCUM_STEPS = 1         # No gradient accumulation needed on 32GB V100
-VAL_BS      = 8         # Faster validation on 32GB VRAM
+PATIENCE    = 4         # Stop if no improvement for 4 epochs
+EMA_DECAY   = 0.999     # Exponential moving average decay
+BS          = 8         # Safe batch size with zero OOM risk
+ACCUM_STEPS = 2         # Effective BS = 16
+VAL_BS      = 8
 SCALE_K     = (2, 2)    # 2x2 upscaling for micro-defect resolution
 DEFECTS     = ["defect_a", "defect_b", "defect_c", "defect_d"]
 DEV         = "cuda" if torch.cuda.is_available() else "cpu"
@@ -240,16 +240,24 @@ def tune2(D, Ar, C, P, MX, G):
     return tot, out
 
 # ------------------------------------------------------------------------------
-# TRAINING HETEROGENEOUS BACKBONES
+# TRAINING / LOADING HETEROGENEOUS BACKBONES
 # ------------------------------------------------------------------------------
 trained_ensemble_models = []
 
-for m_cfg in MODELS_TO_TRAIN:
+for m_cfg in MODELS_TO_RUN:
     m_name, enc, folds, lr = m_cfg["name"], m_cfg["encoder"], m_cfg["folds"], m_cfg["lr"]
-    print(f"\n{'='*70}\nSTARTING MODEL FAMILY: {m_name} ({enc})\n{'='*70}", flush=True)
+    print(f"\n{'='*70}\nCHECKING / TRAINING MODEL: {m_name} ({enc})\n{'='*70}", flush=True)
 
     for fold in folds:
         ck_path = f"{OUT}/ck_{m_name}_f{fold}.pth"
+
+        # Check if already trained & saved
+        if os.path.exists(ck_path):
+            print(f"[{m_name} f{fold}] Found existing checkpoint at {ck_path}! Skipping training.")
+            dat = torch.load(ck_path, map_location="cpu", weights_only=False)
+            print(f"[{m_name} f{fold}] Loaded existing score: {dat.get('score', 'N/A')}")
+            continue
+
         seed_all(42 + fold); t0 = time.time()
         print(f"\n>>> Training {m_name} | Fold {fold} | LR: {lr}", flush=True)
 
@@ -329,20 +337,28 @@ for m_cfg in MODELS_TO_TRAIN:
             "defect_a": res[0][0], "defect_b": res[1][0], "defect_c": res[2][0], "defect_d": res[3][0],
         })
         wandb_run.finish()
-
-        eval_model = build_model(enc).to(DEV)
-        eval_model.load_state_dict(best_weights)
-        eval_model.eval()
-        trained_ensemble_models.append(eval_model)
-
         del model, ema, opt; torch.cuda.empty_cache()
-
-print(f"\nAll {len(trained_ensemble_models)} models trained! (ConvNeXt-Base + Swin-Base)")
 
 # ------------------------------------------------------------------------------
 # HETEROGENEOUS ENSEMBLE OOF TUNING
 # ------------------------------------------------------------------------------
-print("\n--- TUNING MULTI-ARCHITECTURE ENSEMBLE THRESHOLDS ---")
+print("\n--- LOADING ALL TRAINED MODELS FOR ENSEMBLE TUNING ---")
+trained_ensemble_models = []
+for m_cfg in MODELS_TO_RUN:
+    m_name, enc, folds = m_cfg["name"], m_cfg["encoder"], m_cfg["folds"]
+    for fold in folds:
+        ck_path = f"{OUT}/ck_{m_name}_f{fold}.pth"
+        if os.path.exists(ck_path):
+            print(f"Loading {ck_path} into ensemble...")
+            m = build_model(enc).to(DEV)
+            dat = torch.load(ck_path, map_location="cpu", weights_only=False)
+            m.load_state_dict(dat["sd"])
+            m.eval()
+            trained_ensemble_models.append(m)
+
+print(f"Total active models in ensemble: {len(trained_ensemble_models)}")
+
+print("\n--- TUNING HETEROGENEOUS ENSEMBLE THRESHOLDS ---")
 oof_indices = np.concatenate([SPLITS[f][1] for f in [0, 1]])
 vl = torch.utils.data.DataLoader(DS(oof_indices, val_aug()), batch_size=VAL_BS, num_workers=2)
 
@@ -355,7 +371,7 @@ with torch.no_grad():
             with torch.amp.autocast("cuda"): s, c = m(x)
             segs.append(s.float().sigmoid()); clss.append(c.float().sigmoid())
 
-        # Equal weighting across ConvNeXt and Swin
+        # Equal weighting across ConvNeXt-V1 and ConvNeXt-V2
         seg = torch.stack(segs, 0).mean(0)
         cls = torch.stack(clss, 0).mean(0)
 
@@ -371,7 +387,7 @@ with torch.no_grad():
 
 ens_stats = [torch.cat(v).numpy() for v in (D_list, Ar_list, C_list, P_list, MX_list)]
 ens_sc, ens_params = tune2(*ens_stats, FULL)
-print(f"\n{'='*70}\n>>> HETEROGENEOUS ENSEMBLE OOF SCORE: {ens_sc:.4f} <<<\n{'='*70}")
+print(f"\n{'='*70}\n>>> HETEROGENEOUS ENSEMBLE OOF PROXY SCORE: {ens_sc:.4f} <<<\n{'='*70}")
 
 # ------------------------------------------------------------------------------
 # TEST INFERENCE WITH TTA

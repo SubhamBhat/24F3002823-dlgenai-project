@@ -1,7 +1,10 @@
 *.zip
+*.tar
 industrial-surface-defect-detection/
 cache_local/
 checkpoints_local/
+checkpoints_30ep/
+cache_30ep/
 wandb/
 *.log
 *.pth

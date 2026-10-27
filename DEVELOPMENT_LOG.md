@@ -81,7 +81,7 @@
   - `defect_c`: score = **0.8414** (Dice=0.7888, Spec=0.9641) | t_bin=0.40, min_frac=0.0006, cls_gate=0.25
   - `defect_d`: score = **0.8982** (Dice=0.8576, Spec=0.9929) | t_bin=0.50, min_frac=0.0010, cls_gate=0.15, max_p=0.55
 
-### 5.4 Submission Verification
+### 5.4 Submission Verification & Leaderboard Result
 - Output file: `submission_convnext_5folds_30ep.csv` (2.22 MB)
 - Total rows: 12,000 (3,000 test images x 4 defect types)
 - Null count: **0** across all columns
@@ -90,4 +90,7 @@
   - defect_b: 199 positive images (6.6%)
   - defect_c: 1225 positive images (40.8%)
   - defect_d: 949 positive images (31.6%)
+- **Official Public Leaderboard Score**: **`0.75407`**
+- **Leaderboard Rank**: **#1 (Reclaimed with +0.00553 leap over previous 0.74854)**
+
 

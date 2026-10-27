@@ -76,6 +76,8 @@ else:
 # ------------------------------------------------------------------------------
 DATA_SEARCH_PATHS = [
     os.environ.get("DATA_DIR", ""),
+    "/home/riftuser/dlgenai/data/public",
+    "./data/public",
     "./industrial-surface-defect-detection/public",
     "./data/industrial-surface-defect-detection/public",
     "/kaggle/input/competitions/industrial-surface-defect-detection/public",
@@ -324,7 +326,7 @@ for fold in FOLDS_TO_TRAIN:
                 loss = loss_fn(seg.float(), cls.float(), y) / ACCUM_STEPS
 
             scaler.scale(loss).backward()
-            if (step + 1) % ACCUM_STEPS == 0 or (step + 1) == len(tl):
+            if (step + 1) % ACCUM_STEPS == 0:
                 scaler.step(opt); scaler.update()
                 opt.zero_grad(set_to_none=True)
                 sched.step(); ema.update(model)

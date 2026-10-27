@@ -55,3 +55,39 @@
 5. **Submission Verification & Formatting**:
    - Kaggle's evaluation pipeline requires an `ID` index matching `sample_submission.csv`.
    - Empty mask entries must contain a whitespace character `' '` to avoid being parsed as `NaN` / `NULL`.
+
+---
+
+## 5. Phase 4: Full 5-Fold 30-Epoch ConvNeXt Champion Ensemble (V100 SXM2)
+
+### 5.1 Architecture & Training Details
+- **Backbone**: `tu-convnext_base.fb_in22k_ft_in1k` (89M params, ImageNet-22K)
+- **Folds Trained**: All 5 Folds (0, 1, 2, 3, 4)
+- **Epochs**: 30 epochs per fold (150 total epochs)
+- **Learning Rate Schedule**: OneCycleLR with 10% warmup, max LR 3.5e-4 annealed to 3.5e-7
+- **Hardware**: Dedicated Tesla V100 SXM2 (16 GB VRAM, 52 GB RAM, NVMe)
+
+### 5.2 Individual Fold Performance
+- **Fold 0**: OOF Score = **0.7287** (a=0.6365, b=0.6704, c=0.7724, d=0.8357)
+- **Fold 1**: OOF Score = **0.7264** (a=0.6439, b=0.6312, c=0.7674, d=0.8632)
+- **Fold 2**: OOF Score = **0.7287** (a=0.6289, b=0.6718, c=0.7606, d=0.8534)
+- **Fold 3**: OOF Score = **0.7229** (a=0.6385, b=0.6492, c=0.7618, d=0.8421)
+- **Fold 4**: OOF Score = **0.7462** (a=0.6308, b=0.7132, c=0.7748, d=0.8660)
+
+### 5.3 5-Fold Super-Ensemble Results
+- **Combined Ensemble OOF Score**: **0.8104** (All-time project high!)
+  - `defect_a`: score = **0.7476** (Dice=0.6514, Spec=0.9721) | t_bin=0.40, min_frac=0.0010, cls_gate=0.15
+  - `defect_b`: score = **0.7546** (Dice=0.6543, Spec=0.9885) | t_bin=0.50, min_frac=0.0006, cls_gate=0.15
+  - `defect_c`: score = **0.8414** (Dice=0.7888, Spec=0.9641) | t_bin=0.40, min_frac=0.0006, cls_gate=0.25
+  - `defect_d`: score = **0.8982** (Dice=0.8576, Spec=0.9929) | t_bin=0.50, min_frac=0.0010, cls_gate=0.15, max_p=0.55
+
+### 5.4 Submission Verification
+- Output file: `submission_convnext_5folds_30ep.csv` (2.22 MB)
+- Total rows: 12,000 (3,000 test images x 4 defect types)
+- Null count: **0** across all columns
+- Prediction distribution:
+  - defect_a: 516 positive images (17.2%)
+  - defect_b: 199 positive images (6.6%)
+  - defect_c: 1225 positive images (40.8%)
+  - defect_d: 949 positive images (31.6%)
+

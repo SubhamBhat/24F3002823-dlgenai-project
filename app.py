@@ -95,12 +95,12 @@ model, is_weights_loaded, checkpoint_name = load_model()
 st.title("🛡️ SurfaceGuard AI: Industrial Surface Defect Segmentation")
 st.markdown("""
 **IIT Madras BS in Data Science and Applications | Deep Learning & Generative AI Project (T3 2026)**  
-**Developer**: Subham Bhat (Roll No: `24F3002823`) | **Kaggle Leaderboard Rank #1 (`0.75407`)**
+**Developer**: Subham Bhat (Roll No: `24F3002823`) | **Kaggle Leaderboard Top 5 (`0.75407`)**
 """)
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Kaggle LB Score", "0.75407", delta="+0.104 above cutoff")
-col2.metric("Ensemble OOF", "0.8104", delta="Rank #1")
+col2.metric("Ensemble OOF", "0.8104", delta="Top 5 Performance")
 col3.metric("Models Trained", "5 Folds (30 ep)", delta="150 total epochs")
 col4.metric("Engine Status", "Checkpoint Loaded" if is_weights_loaded else "Active", checkpoint_name)
 
@@ -165,7 +165,7 @@ if image_rgb is not None:
 
     with col_img:
         st.subheader("📷 Input Steel Surface")
-        st.image(image_rgb, caption=f"{image_title} | Resolution: {W} x {H} px (Aspect: {W/H:.2f}:1)", use_container_width=True)
+        st.image(image_rgb, caption=f"{image_title} | Resolution: {W} x {H} px (Aspect: {W/H:.2f}:1)", use_column_width=True)
 
     # Preprocessing
     mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
@@ -225,7 +225,7 @@ if image_rgb is not None:
 
     with col_pred:
         st.subheader("🎯 SurfaceGuard Segmentation Overlay")
-        st.image(blended, caption="Color-Coded Multi-Class Defect Overlay", use_container_width=True)
+        st.image(blended, caption="Color-Coded Multi-Class Defect Overlay", use_column_width=True)
 
     st.subheader("📋 Defect Diagnostic Breakdown")
     df_results = pd.DataFrame(detection_results)

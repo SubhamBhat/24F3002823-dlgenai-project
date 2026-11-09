@@ -91,6 +91,6 @@
   - defect_c: 1225 positive images (40.8%)
   - defect_d: 949 positive images (31.6%)
 - **Official Public Leaderboard Score**: **`0.75407`**
-- **Leaderboard Rank**: **#1 (Reclaimed with +0.00553 leap over previous 0.74854)**
+- **Leaderboard Rank**: **Top 5 on Leaderboard (+0.00553 leap over previous 0.74854)**
 
 

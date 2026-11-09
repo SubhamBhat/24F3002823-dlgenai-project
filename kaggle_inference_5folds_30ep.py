@@ -1,6 +1,6 @@
 # ==============================================================================
 # SurfaceGuard AI: Standalone 5-Fold ConvNeXt-Base Inference (30-Epoch Champion)
-# Target: > 0.760 on Kaggle Leaderboard (Rank #1)
+# Target: Top 5 on Kaggle Leaderboard (> 0.754)
 # Models: 5 Folds tu-convnext_base.fb_in22k_ft_in1k (0.8104 OOF Ensemble)
 # Test-Time Augmentation: 4-Way TTA (Original, HFlip, VFlip, HVFlip)
 # Post-Processing: Calibrated 5D tune2 thresholds from 0.8104 OOF optimization

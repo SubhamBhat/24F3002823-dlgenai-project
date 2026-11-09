@@ -60,7 +60,7 @@ add_md("""
 - **Email**: `24f3002823@ds.study.iitm.ac.in`
 - **Kaggle Username**: `sb200512` / `24f3002823`
 - **Kaggle Notebook**: `DL-24f3002823-notebook-t32026`
-- **Kaggle Leaderboard Score**: **`0.75407` (Rank #1 on Public Leaderboard 🏆)**
+- **Kaggle Leaderboard Score**: **`0.75407` (Top 5 on Public Leaderboard 🏆)**
 - **GitHub Repository**: [https://github.com/SubhamBhat/24F3002823-dlgenai-project](https://github.com/SubhamBhat/24F3002823-dlgenai-project)
 - **Weights & Biases Workspace**: [IIT Madras Student Workspace: `24f3002823-t32026`](https://wandb.ai/24f3002823-indian-institute-of-technology-madras/24f3002823-t32026)
 
@@ -74,7 +74,7 @@ Industrial automated visual inspection of flat-rolled steel strips requires segm
 To surmount these challenges, we engineered **SurfaceGuard AI**, a three-pillared methodology:
 - **Pillar 1: Isotropic 2×2 Feature Recovery (`ScaledUnet`)**: Continuous bilinear interpolation preserving vertical receptive field fidelity ($8 \\times 50$ latent maps instead of $4 \\times 25$).
 - **Pillar 2: Visual Representation Scaling (ImageNet-22K ConvNeXt-Base)**: Leveraging $89\\text{M}$ parameter encoders pretrained on 14.2M images across 21,841 categories, jumping single-fold proxy scores from $0.6158 \\to 0.7462$.
-- **Pillar 3: Metric-Aligned 5D Threshold Optimization (`tune2`) & 4-Way TTA**: Directly searching the joint parameter space $(\\tau_{\\text{bin}}, \\tau_{\\text{det}}, MF, CG, TM)$ to maximize the exact competition objective, achieving an out-of-fold (OOF) score of **`0.8104`** and an official Public Leaderboard score of **`0.75407` (Rank #1)**.
+- **Pillar 3: Metric-Aligned 5D Threshold Optimization (`tune2`) & 4-Way TTA**: Directly searching the joint parameter space $(\\tau_{\\text{bin}}, \\tau_{\\text{det}}, MF, CG, TM)$ to maximize the exact competition objective, achieving an out-of-fold (OOF) score of **`0.8104`** and an official Public Leaderboard score of **`0.75407` (Top 5 on Leaderboard)**.
 """)
 
 # ==============================================================================
@@ -699,7 +699,7 @@ comparison_data = {
     "Foreground Dice (F1)": [0.5214, 0.6128, 0.7456],
     "Specificity (Clean Acc)": [0.8920, 0.9412, 0.9885],
     "Combined OOF Score": [0.6120, 0.6680, 0.8104],
-    "Public Leaderboard": [0.6015, 0.6742, "0.75407 (#1)"]
+    "Public Leaderboard": [0.6015, 0.6742, "0.75407 (Top 5)"]
 }
 
 df_comparison = pd.DataFrame(comparison_data)
@@ -846,7 +846,7 @@ plt.show()
 """)
 
 # ==============================================================================
-# 11. SUBMISSION VERIFICATION & PROOF OF RANK #1
+# 11. SUBMISSION VERIFICATION & PROOF OF TOP 5 STANDING
 # ==============================================================================
 add_md("""
 ---
@@ -892,7 +892,7 @@ else:
 add_md("""
 ### 🌟 Proof of Public Leaderboard Score
 - **Personal Best Score**: **`0.75407`** (improving over previous best of `0.74854` and baseline `0.6742`).
-- **Official Rank**: **Rank #1** on the Kaggle Leaderboard!
+- **Official Rank**: **Top 5** on the Kaggle Leaderboard!
 - **Cutoff Margin**: $+0.10407$ above the IIT Madras course passing cutoff ($0.6500$).
 
 ---
@@ -912,7 +912,7 @@ add_md("""
 
 ---
 ### 🏁 Conclusion & Milestone Summary
-Through systematic progression across Milestones 0 to 5—from exploratory data analysis and custom scratch architecture design to ImageNet-22K visual scaling, multi-scale feature recovery, and metric-aligned calibration—**SurfaceGuard AI achieved Rank #1 (`0.75407`) on the Kaggle Leaderboard**, completely fulfilling all IIT Madras BS in Data Science & Applications course requirements.
+Through systematic progression across Milestones 0 to 5—from exploratory data analysis and custom scratch architecture design to ImageNet-22K visual scaling, multi-scale feature recovery, and metric-aligned calibration—**SurfaceGuard AI achieved a Top 5 score (`0.75407`) on the Kaggle Leaderboard**, completely fulfilling all IIT Madras BS in Data Science & Applications course requirements.
 """)
 
 # ==============================================================================

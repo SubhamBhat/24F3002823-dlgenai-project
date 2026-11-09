@@ -3,7 +3,7 @@
 **Diploma Level of BS in Data Science and Applications | Indian Institute of Technology Madras**  
 **Course Project**: Deep Learning & Generative AI (D&G Project - Term T3 2026)
 
-[![Leaderboard Rank](https://img.shields.io/badge/Kaggle%20Leaderboard-Rank%20%231%20(0.75407)-gold?style=for-the-badge&logo=kaggle)](https://www.kaggle.com/t/d013200b72384b079534fba27bc83432)
+[![Leaderboard Rank](https://img.shields.io/badge/Kaggle%20Leaderboard-Top%205%20(0.75407)-gold?style=for-the-badge&logo=kaggle)](https://www.kaggle.com/t/d013200b72384b079534fba27bc83432)
 [![Weights & Biases](https://img.shields.io/badge/W%26B-Tracked%20Runs-yellow?style=for-the-badge&logo=weightsandbiases)](https://wandb.ai/24f3002823-indian-institute-of-technology-madras/24f3002823-t32026)
 [![IIT Madras](https://img.shields.io/badge/IIT%20Madras-BS%20Data%20Science-blue?style=for-the-badge)](https://study.iitm.ac.in/ds/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
@@ -16,7 +16,7 @@
 - **Email**: `24f3002823@ds.study.iitm.ac.in`
 - **Kaggle Username**: `sb200512` / `24f3002823`
 - **Official Submission Notebook**: `DL-24f3002823-notebook-t32026.ipynb`
-- **Official Public Leaderboard Score**: **`0.75407` (Rank #1 out of all participants 🏆)**
+- **Official Public Leaderboard Score**: **`0.75407` (Top 5 on Leaderboard 🏆)**
 - **Course Passing Cutoff**: `0.6500` (Surpassed by **+0.10407**)
 - **W&B Institution Workspace**: [`24f3002823-indian-institute-of-technology-madras/24f3002823-t32026`](https://wandb.ai/24f3002823-indian-institute-of-technology-madras/24f3002823-t32026)
 
@@ -31,7 +31,7 @@ $$\text{Score} = 0.70 \times \text{Foreground Dice} + 0.30 \times \text{Specific
 Standard semantic segmentation models (e.g. ResNet34) plateau at $\sim 0.65$ because $32\times$ downsampling reduces the vertical dimension to just 4 pixels, destroying fine crack boundaries. **SurfaceGuard AI** solves this through three core innovations:
 1. **Isotropic 2×2 Feature Recovery (`ScaledUnet`)**: Continuous bilinear interpolation to $256 \times 1600$ before encoder extraction, preserving microscopic edge topology.
 2. **Visual Representation Scaling (ImageNet-22K ConvNeXt-Base)**: 89M parameter encoder pretrained on 14.2M images across 21,841 categories, jumping single-fold proxy from $0.6158 \to 0.7462$.
-3. **Metric-Aligned 5D Threshold Optimization (`tune2`) & 4-Way TTA**: Multi-dimensional search optimizing binary thresholds, classification gates, and minimum area filters directly on out-of-fold predictions, achieving a record **0.8104 OOF score** and **0.75407 Public Leaderboard score (Rank #1)**.
+3. **Metric-Aligned 5D Threshold Optimization (`tune2`) & 4-Way TTA**: Multi-dimensional search optimizing binary thresholds, classification gates, and minimum area filters directly on out-of-fold predictions, achieving a record **0.8104 OOF score** and **0.75407 Public Leaderboard score (Top 5)**.
 
 ---
 
@@ -42,7 +42,7 @@ Per the IIT Madras evaluation criteria, three unique models were implemented, tr
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Model 1** | **Custom Scratch U-Net** | None (From Scratch) | 7.8 M | 0.4215 | 0.5214 | 0.8920 | 0.6120 | 0.6015 |
 | **Model 2** | **Pretrained ResNet34 U-Net** | ImageNet-1K (1.28M imgs) | 24.4 M | 0.2642 | 0.6128 | 0.9412 | 0.6680 | 0.6742 |
-| **Model 3 (Champion)** | **Scaled ConvNeXt-Base (5 Folds)** | **ImageNet-22K (14.2M imgs)** | **88.6 M** | **0.1365** | **0.7456** | **0.9885** | **0.8104** | **`0.75407` (#1)** |
+| **Model 3 (Champion)** | **Scaled ConvNeXt-Base (5 Folds)** | **ImageNet-22K (14.2M imgs)** | **88.6 M** | **0.1365** | **0.7456** | **0.9885** | **0.8104** | **`0.75407` (Top 5)** |
 
 ---
 
@@ -129,7 +129,7 @@ python kaggle_inference_5folds_30ep.py
 
 ## 🏆 Official Competition Results
 - **Public Leaderboard Score**: **`0.75407`**
-- **Public Leaderboard Rank**: **#1**
+- **Public Leaderboard Rank**: **Top 5**
 - **Total Test Images Evaluated**: 3,000 (12,000 predictions across 4 classes)
 - **Null Value Count**: Strictly **0** nulls verified.
 

@@ -1,6 +1,6 @@
 # ==============================================================================
 # SurfaceGuard AI: Fast Champion 5-Model Calibrated Inference (<15 mins)
-# Target: > 0.751 to reclaim #1 on the Leaderboard
+# Target: > 0.751 to secure Top 5 on the Leaderboard
 # Techniques: Precision Calibration, 4-Way Flip TTA, Weighted 5-Model Ensemble
 # ==============================================================================
 import subprocess, sys, os

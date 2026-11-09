@@ -1,6 +1,6 @@
 # ==============================================================================
 # SurfaceGuard AI: SE-ResNeXt50 2-Fold Training + ConvNeXt Super-Ensemble
-# Target: > 0.751 (Reclaim #1 on Leaderboard)
+# Target: > 0.751 (Secure Top 5 on Leaderboard)
 # Architecture: 2 Folds SE-ResNeXt50 (20 ep) + 5 Pretrained ConvNeXt Folds
 # Total Runtime: ~3.5h on T4x2 / ~6h on Single T4 (Guaranteed < 12h limit)
 # ==============================================================================

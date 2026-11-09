@@ -1,6 +1,6 @@
 # ==============================================================================
 # SurfaceGuard AI: Train ConvNeXt-Base Folds 3 & 4 (Complete 5-Fold Champion)
-# Target: > 0.7510 (Reclaim Rank #1)
+# Target: > 0.7510 (Secure Top 5)
 # Encoder: tu-convnext_base.fb_in22k_ft_in1k (89M params, ImageNet-22k)
 # Folds to Train: [3, 4] (Completes F0, F1, F2 -> Full 5-Fold Coverage)
 # ==============================================================================

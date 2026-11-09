@@ -1,6 +1,6 @@
 # ==============================================================================
 # SurfaceGuard AI: Full 5-Fold ConvNeXt-Base Training (30 Epochs Per Fold)
-# Target: > 0.7550 (Dominating Rank #1 on Leaderboard)
+# Target: > 0.7540 (Secure Top 5 on Leaderboard)
 # Hardware: Rented High-Performance GPU (V100 / RTX 3090 / 4090 / A100)
 # Backbone: tu-convnext_base.fb_in22k_ft_in1k (89M params, ImageNet-22K)
 # ==============================================================================

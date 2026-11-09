@@ -70,7 +70,9 @@ def load_model():
     model = ScaledUnetInference()
     # Attempt to load local champion checkpoint if present
     candidates = [
+        os.path.join(os.path.dirname(__file__), "checkpoints_30ep", "ck_convnext_base_f0_ep30.pth"),
         "./checkpoints_30ep/ck_convnext_base_f0_ep30.pth",
+        "c:/Users/Subham Bhat/Downloads/dlgenai/checkpoints_30ep/ck_convnext_base_f0_ep30.pth",
         "./ck_convnext_base_f0.pth",
         "../checkpoints_30ep/ck_convnext_base_f0_ep30.pth"
     ]
@@ -124,21 +126,46 @@ st.sidebar.markdown("""
 """)
 
 # ------------------------------------------------------------------------------
-# MAIN WORKSPACE: IMAGE UPLOADER & INFERENCE
+# MAIN WORKSPACE: SAMPLE SELECTOR & IMAGE UPLOADER
 # ------------------------------------------------------------------------------
-uploaded_file = st.file_uploader("Upload Steel Strip Image (JPEG/PNG format, native 256x1600 or 128x800)", type=["jpg", "jpeg", "png"])
+sample_dir = os.path.join(os.path.dirname(__file__), "sample_images")
+sample_options = {
+    "Select a pre-loaded sample...": None,
+    "Sample 1: Defect A (Micro-Pitting & Indentations)": os.path.join(sample_dir, "sample_defect_a_4S22I7SA34.jpg"),
+    "Sample 2: Defect B (Crack Inclusions - Rare Class)": os.path.join(sample_dir, "sample_defect_b_JBAI4VEGD5.jpg"),
+    "Sample 3: Defect C (Longitudinal Roll Scratches)": os.path.join(sample_dir, "sample_defect_c_30WEUKWBQT.jpg"),
+    "Sample 4: Defect D (Surface Patches & Rolling Damage)": os.path.join(sample_dir, "sample_defect_d_6MBBS0WBUK.jpg"),
+    "Sample 5: Defect-Free Clean Steel Strip": os.path.join(sample_dir, "sample_clean_009DUJJXC1.jpg")
+}
 
-col_img, col_pred = st.columns(2)
+col_sel, col_upl = st.columns([1, 1])
+with col_sel:
+    selected_sample = st.selectbox("🎯 Option 1: Choose a Pre-Loaded Industrial Sample", list(sample_options.keys()))
+with col_upl:
+    uploaded_file = st.file_uploader("📁 Option 2: Or Upload Your Own Image (JPEG/PNG)", type=["jpg", "jpeg", "png"])
+
+image_rgb = None
+image_title = ""
 
 if uploaded_file is not None:
     file_bytes = np.asarray(bytearray(uploaded_file.read()), dtype=np.uint8)
     image_bgr = cv2.imdecode(file_bytes, cv2.IMREAD_COLOR)
     image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+    image_title = f"Uploaded File: {uploaded_file.name}"
+elif selected_sample and sample_options[selected_sample] and os.path.exists(sample_options[selected_sample]):
+    sample_path = sample_options[selected_sample]
+    image_bgr = cv2.imread(sample_path)
+    image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+    image_title = selected_sample
+
+col_img, col_pred = st.columns(2)
+
+if image_rgb is not None:
     H, W = image_rgb.shape[:2]
 
     with col_img:
         st.subheader("📷 Input Steel Surface")
-        st.image(image_rgb, caption=f"Resolution: {W} x {H} px (Aspect Ratio: {W/H:.2f}:1)", use_container_width=True)
+        st.image(image_rgb, caption=f"{image_title} | Resolution: {W} x {H} px (Aspect: {W/H:.2f}:1)", use_container_width=True)
 
     # Preprocessing
     mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)

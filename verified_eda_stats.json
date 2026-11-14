@@ -1,0 +1,36 @@
+{
+  "total_images": 11393,
+  "clean_images": 5516,
+  "clean_pct": 48.42,
+  "multi_defect_images": 1198,
+  "classes": {
+    "defect_a": {
+      "positive_images": 1081,
+      "prevalence_pct": 9.49,
+      "mean_area_px": 749,
+      "median_area_px": 472,
+      "area_frac_range": "0.04% - 7.64%"
+    },
+    "defect_b": {
+      "positive_images": 313,
+      "prevalence_pct": 2.75,
+      "mean_area_px": 689,
+      "median_area_px": 620,
+      "area_frac_range": "0.09% - 2.92%"
+    },
+    "defect_c": {
+      "positive_images": 4100,
+      "prevalence_pct": 35.99,
+      "mean_area_px": 5558,
+      "median_area_px": 2313,
+      "area_frac_range": "0.03% - 87.05%"
+    },
+    "defect_d": {
+      "positive_images": 1707,
+      "prevalence_pct": 14.98,
+      "mean_area_px": 7150,
+      "median_area_px": 5143,
+      "area_frac_range": "0.07% - 48.96%"
+    }
+  }
+}

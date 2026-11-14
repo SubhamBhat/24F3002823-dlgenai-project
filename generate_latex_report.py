@@ -66,14 +66,14 @@ latex_content = r"""\documentclass[10pt,a4paper]{article}
 % 1. ABSTRACT
 % ==============================================================================
 \section{Abstract / Executive Summary}
-Automated optical surface inspection in continuous steel manufacturing requires high-precision semantic segmentation under stringent real-time operational constraints. Native industrial strip captures exhibit an extreme \textbf{6.25:1 aspect ratio} ($128 \times 800$ pixels) alongside severe class imbalance, where clean, defect-free samples exceed $38.2\%$ and rare crack inclusions (\texttt{defect\_b}) appear in only $2.69\%$ of production strips. The official competition metric heavily penalizes false detections through a combined objective:
+Automated optical surface inspection in continuous steel manufacturing requires high-precision semantic segmentation under stringent real-time operational constraints. Native industrial strip captures (\textbf{11,393 training images} and \textbf{3,000 test images}) exhibit an extreme \textbf{6.25:1 aspect ratio} ($128 \times 800$ pixels) alongside severe class imbalance, where clean, defect-free samples account for \textbf{48.42\% (5,516 images)} and rare crack inclusions (\texttt{defect\_b}) appear in only \textbf{2.75\% (313 images)} of production strips. The official competition metric penalizes false detections through a combined objective:
 \begin{equation}
     \text{Score} = 0.70 \times \text{Foreground Dice} + 0.30 \times \text{Specificity}
 \end{equation}
-To address the catastrophic vertical spatial bottleneck caused by standard $32\times$ downsampling architectures (which reduce vertical height to a meager 4 pixels), this project introduces \textbf{SurfaceGuard AI}, an end-to-end multi-task segmentation framework centered on three core contributions:
+To address the vertical spatial bottleneck caused by standard $32\times$ downsampling architectures (which reduce vertical height to 4 pixels), this project introduces \textbf{SurfaceGuard AI}, an end-to-end multi-task segmentation framework centered on three core contributions:
 \begin{enumerate}
-    \item \textbf{Isotropic $2 \times 2$ Feature Recovery (\texttt{ScaledUnet})}: Dynamic continuous bilinear upscaling to $256 \times 1600$ prior to encoder extraction, preserving an $8 \times 50$ latent grid and boosting \texttt{defect\_b} recall by $+3.8\%$.
-    \item \textbf{Visual Representation Scaling}: Transitioning from ImageNet-1K baselines to an 88.6M-parameter \textbf{ImageNet-22K pretrained ConvNeXt-Base} backbone, driving single-fold out-of-fold (OOF) performance from $0.6158$ to $0.7462$.
+    \item \textbf{Isotropic $2 \times 2$ Feature Recovery (\texttt{ScaledUnet})}: Dynamic continuous bilinear upscaling to $256 \times 1600$ prior to encoder extraction, preserving an $8 \times 50$ latent grid and improving overall validation proxy score by $\mathbf{+0.017}$ ($0.6158 \to 0.6327$), with $\mathbf{+0.038}$ on \texttt{defect\_b} and $\mathbf{+0.012}$ on \texttt{defect\_a}.
+    \item \textbf{Visual Representation Scaling}: Transitioning from scratch (\texttt{UnetScratch}, $0.4651$ OOF; \texttt{UnetSC-resnet18}, $0.5327$ OOF) and ImageNet-1K baselines (\texttt{UnetHR-resnet34}, $0.6485$ Fold 0 / $0.6466$ 5-Fold OOF) to a \textbf{90.6M-parameter ImageNet-22K pretrained ConvNeXt-Base} U-Net ($88.6\text{M}$ encoder), driving single-fold OOF performance up to $0.7462$.
     \item \textbf{Decoupled 5D Grid Search Optimization (\texttt{tune2}) \& 4-Way TTA}: Multi-dimensional threshold calibration directly optimizing binary thresholds, detection confidences, minimum area fractions, and classification gates on OOF predictions.
 \end{enumerate}
 Trained across 5 stratified folds for 30 epochs per fold (150 total epochs) on NVIDIA Tesla V100 SXM2 GPUs, SurfaceGuard AI achieved a project-record \textbf{0.8104 Combined OOF score} and an official \textbf{0.75407 Public Leaderboard score (Top 5 on Leaderboard)}, surpassing the course passing cutoff of $0.6500$ by $\mathbf{+0.10407}$. An interactive web application was developed and deployed via Streamlit (+5 marks bonus).
@@ -91,15 +91,15 @@ Continuous flat-rolled steel production is susceptible to diverse surface defect
     \item \textbf{Defect C (\texttt{defect\_c})}: Longitudinal rolling scratches and abrasion streaks (predominant class).
     \item \textbf{Defect D (\texttt{defect\_d})}: Large surface oxide patches, rolling scale, and localized discoloration.
 \end{itemize}
-The task is formulated as a multi-label semantic segmentation problem where each test image must be mapped to four independent binary masks serialized via Run-Length Encoding (RLE). The dual-objective evaluation metric pairs a $70\%$ weight on Foreground Dice (measured strictly on defective samples) with a $30\%$ weight on Specificity (penalizing false alarms on clean samples). A single false-positive mask on a clean steel strip incurs a devastating penalty on the specificity term.
+The task is formulated as a multi-label semantic segmentation problem where each test image must be mapped to four independent binary masks serialized via Run-Length Encoding (RLE). The dual-objective evaluation metric pairs a $70\%$ weight on Foreground Dice (measured strictly on defective samples) with a $30\%$ weight on Specificity (penalizing false alarms on clean samples).
 
 \subsection{Project Objectives}
 \begin{enumerate}
     \item \textbf{Model Hierarchy (Criteria 5a)}: Implement, benchmark, and analyze at least three unique model architectures:
     \begin{itemize}
-        \item A custom deep learning baseline built from scratch (\texttt{UnetScratch}).
-        \item A fine-tuned transfer learning model with an ImageNet-1K pretrained backbone (\texttt{UnetResNet34}).
-        \item A modern scaled vision architecture leveraging ImageNet-22K pretraining (\texttt{ScaledUnetConvNeXt}).
+        \item Custom deep learning models built from scratch (\texttt{UnetScratch} and \texttt{UnetSC-resnet18-scratch}).
+        \item A fine-tuned transfer learning model with an ImageNet-1K pretrained backbone (\texttt{UnetHR-resnet34}).
+        \item A modern scaled vision architecture leveraging ImageNet-22K pretraining (\texttt{ScaledUnet} ConvNeXt-Base).
     \end{itemize}
     \item \textbf{Experiment Tracking}: Maintain complete telemetry and metric synchronization on Weights \& Biases (W\&B) under project \texttt{24f3002823-t32026}.
     \item \textbf{Competition Benchmark}: Surpass the mandatory IIT Madras passing cutoff score of \textbf{0.6500} on the Kaggle leaderboard.
@@ -115,57 +115,56 @@ Section 3 details dataset characteristics, exploratory data analysis, and prepro
 \section{Dataset \& Exploratory Data Analysis (EDA)}
 
 \subsection{Dataset Description}
-The dataset comprises high-resolution grayscale-equivalent optical sensor captures of flat-rolled steel strips:
+The dataset (\texttt{industrial-surface-defect-detection/public}) comprises grayscale-equivalent optical sensor captures of flat-rolled steel strips:
 \begin{itemize}
-    \item \textbf{Training Set}: 7,095 images with ground-truth RLE annotations in \texttt{train.csv}.
-    \item \textbf{Test Set}: 3,000 images evaluated on the Kaggle competition server.
+    \item \textbf{Training Set}: \textbf{11,393 unique images} (\texttt{45,572} RLE rows across 4 classes) in \texttt{train.csv}.
+    \item \textbf{Test Set}: \textbf{3,000 images} (\texttt{12,000} prediction rows) evaluated on the Kaggle competition server.
     \item \textbf{Native Resolution}: $128 \times 800$ pixels (Height $\times$ Width), representing an extreme $6.25:1$ rectangular aspect ratio.
-    \item \textbf{Color Format}: 3-channel RGB (grayscale encoded redundantly across channels).
+    \item \textbf{Color Format}: 3-channel RGB (grayscale encoded identically across channels).
 \end{itemize}
 
 \subsection{Exploratory Data Analysis \& Class Imbalance}
-A thorough statistical audit revealed substantial class imbalance and high sparsity across the training corpus:
+A statistical audit across all 11,393 training images revealed substantial class imbalance and high sparsity:
 
 \begin{table}[h!]
 \centering
 \small
-\caption{Comprehensive Class Distribution and Defect Sparsity Statistics across 7,095 Training Images.}
+\caption{Exact Class Distribution and Defect Sparsity Statistics across 11,393 Training Images.}
 \label{tab:class_dist}
 \vspace{2pt}
 \begin{tabularx}{\textwidth}{lXcccc}
 \toprule
 \textbf{Defect Class} & \textbf{Defect Name} & \textbf{Positive Images} & \textbf{Prevalence (\%)} & \textbf{Mean Area (px)} & \textbf{Area Fraction} \\
 \midrule
-\textbf{None} & Clean (Defect-Free) & 2,710 & 38.20\% & 0 px & 0.00\% \\
-\textbf{defect\_a} & Micro-Pitting \& Indentations & 1,241 & 17.49\% & 2,145 px & 0.02\% -- 4.85\% \\
-\textbf{defect\_b} & Crack Inclusions (Rare) & 191 & 2.69\% & 1,830 px & 0.01\% -- 3.20\% \\
-\textbf{defect\_c} & Longitudinal Roll Scratches & 2,873 & 40.49\% & 4,680 px & 0.05\% -- 18.40\% \\
-\textbf{defect\_d} & Surface Patches \& Damage & 2,256 & 31.80\% & 9,420 px & 0.10\% -- 42.10\% \\
+\textbf{None} & Clean (Defect-Free) & 5,516 & 48.42\% & 0 px & 0.00\% \\
+\textbf{defect\_a} & Micro-Pitting \& Indentations & 1,081 & 9.49\% & 749 px & 0.04\% -- 7.64\% \\
+\textbf{defect\_b} & Crack Inclusions (Rare) & 313 & 2.75\% & 689 px & 0.09\% -- 2.92\% \\
+\textbf{defect\_c} & Longitudinal Roll Scratches & 4,100 & 35.99\% & 5,558 px & 0.03\% -- 87.05\% \\
+\textbf{defect\_d} & Surface Patches \& Damage & 1,707 & 14.98\% & 7,150 px & 0.07\% -- 48.96\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \textbf{Key EDA Insights}:
 \begin{enumerate}
-    \item \textbf{Extreme Sparsity of Defect B}: Only 191 samples ($2.69\%$) contain crack inclusions. Conventional batch sampling often yields batches with zero positive \texttt{defect\_b} instances, causing severe gradient starvation.
-    \item \textbf{Defect Co-Occurrence}: While $38.2\%$ of images are pristine, $18.4\%$ contain multi-label co-occurrences, predominantly \texttt{defect\_a} accompanied by \texttt{defect\_c} or \texttt{defect\_b}.
-    \item \textbf{Aspect Ratio Distortion}: The $6.25:1$ horizontal elongation means standard square resizing ($224 \times 224$ or $512 \times 512$) destroys fine structural features by compressing the horizontal axis by $3.57\times$ while vertically stretching by $1.75\times$.
+    \item \textbf{Extreme Sparsity of Defect B}: Only \textbf{313 samples (2.75\%)} contain crack inclusions, with a mean area of just 689 pixels ($0.67\%$ of image area).
+    \item \textbf{High Clean Prevalence \& Co-Occurrence}: While \textbf{48.42\% (5,516 images)} are pristine, \textbf{10.52\% (1,198 images)} contain multi-label co-occurrences across two or more defect classes.
+    \item \textbf{Aspect Ratio Distortion}: The $6.25:1$ horizontal elongation means standard square resizing ($224 \times 224$ or $512 \times 512$) distorts fine structural features.
 \end{enumerate}
 
 \subsection{Data Preprocessing \& Stratified Validation Split}
 \begin{itemize}
-    \item \textbf{RLE Mask Decoding}: Custom vectorized decoders transform 1D index strings into 4-channel binary arrays of shape $(4, 128, 800)$ in Fortran column-major order.
-    \item \textbf{Multi-Label Stratified 5-Fold Split}: An iterative multi-label stratified K-fold partitioning strategy was implemented. Each fold maintains precisely $38 \pm 1$ samples of \texttt{defect\_b}, ensuring balanced, leak-free out-of-fold validation.
-    \item \textbf{Normalization}: Pixel values are scaled to $[0, 1]$ and normalized using standard ImageNet channel statistics ($\mu = [0.485, 0.456, 0.406]$, $\sigma = [0.229, 0.224, 0.225]$).
+    \item \textbf{RLE Mask Decoding}: Vectorized decoders transform 1D index strings into 4-channel binary arrays of shape $(128, 800, 4)$ in column-major order.
+    \item \textbf{Multi-Label Stratified 5-Fold Split}: Each image is mapped to its 4-bit binary defect presence string \texttt{STRAT} (e.g., \texttt{"0000"}, \texttt{"0100"}, \texttt{"1010"}) and split via \texttt{StratifiedKFold(n\_splits=5, shuffle=True, random\_state=42)}, guaranteeing $62$--$63$ positive \texttt{defect\_b} samples per validation fold.
+    \item \textbf{Normalization}: Pixel values are normalized using ImageNet channel statistics ($\mu = [0.485, 0.456, 0.406]$, $\sigma = [0.229, 0.224, 0.225]$) and converted via \texttt{ToTensorV2(transpose\_mask=True)}.
 \end{itemize}
 
-\subsection{Domain-Aligned Data Augmentation}
-Given the physical nature of steel strip rolling (continuous movement along the horizontal production axis), arbitrary affine shearing or large rotations distort realistic defect morphology. A domain-aligned Albumentations pipeline was constructed:
+\subsection{Data Augmentation Pipeline}
+Matching \texttt{train\_local\_champion.py}, the Albumentations pipeline applies:
 \begin{itemize}
-    \item \textbf{Horizontal Flip ($p=0.5$)}: Invariant to strip travel direction.
-    \item \textbf{Vertical Flip ($p=0.5$)}: Models top vs.\ bottom surface symmetry.
-    \item \textbf{Random Brightness \& Contrast ($p=0.3$, limit $\pm 0.15$)}: Simulates optical sensor illumination drift.
-    \item \textbf{Preservation Principle}: No aspect-ratio warping or aggressive cutouts were applied to avoid obliterating narrow crack inclusions.
+    \item \textbf{Horizontal Flip ($p=0.5$)} and \textbf{Vertical Flip ($p=0.5$)}.
+    \item \textbf{ShiftScaleRotate ($p=0.5$)}: Mild shift ($\pm 8\%$), scale ($\pm 12\%$), and rotation ($\pm 10^\circ$) with reflection padding (\texttt{cv2.BORDER\_REFLECT}).
+    \item \textbf{Random Brightness \& Contrast ($p=0.5$, limit $\pm 0.15$)} and \textbf{Gaussian Noise ($p=0.2$)}.
 \end{itemize}
 
 % ==============================================================================
@@ -176,81 +175,61 @@ Given the physical nature of steel strip rolling (continuous movement along the 
 In natural language processing, raw text is tokenized into discrete subwords (e.g., WordPiece, BPE). In industrial computer vision segmentation, the analogous representation challenge is \textbf{spatial tokenization and topological feature preservation} across non-isotropic image grids.
 
 \subsection{The Spatial Bottleneck in Standard Downsampling}
-Standard deep convolutional backbones (e.g., ResNet, EfficientNet) apply five successive spatial downsampling stages ($2^5 = 32\times$). When fed a native $128 \times 800$ steel image:
+Standard deep convolutional backbones apply five successive spatial downsampling stages ($2^5 = 32\times$). When fed a native $128 \times 800$ steel image:
 \begin{equation}
     \text{Latent Feature Map Dimensions} = \frac{128}{32} \times \frac{800}{32} = 4 \times 25 \text{ pixels}
 \end{equation}
-A vertical spatial budget of only 4 pixels represents an insurmountable bottleneck: a 3-pixel wide crack inclusion (\texttt{defect\_b}) occupies less than $0.1$ feature units at the encoder bottleneck, leading to complete signal dissipation.
+A vertical spatial budget of only 4 pixels severely dilutes micro-pitting (\texttt{defect\_a}, mean 749 px) and fine crack inclusions (\texttt{defect\_b}, mean 689 px).
 
 \subsection{Isotropic $2 \times 2$ Feature Recovery (\texttt{ScaledUnet})}
-To eliminate the spatial bottleneck without altering pretrained backbone weights or introducing costly dilated convolutions, we engineered the \textbf{\texttt{ScaledUnet} wrapper}:
+To eliminate the spatial bottleneck without altering pretrained backbone weights, we engineered the \textbf{\texttt{ScaledUnet} wrapper}:
 \begin{enumerate}
     \item \textbf{Input Interpolation}: Prior to encoder ingestion, the tensor is continuously upscaled using bilinear interpolation by a scale factor $k = (2, 2)$:
     \begin{equation}
         X_{\text{in}} \in \mathbb{R}^{B \times 3 \times 128 \times 800} \xrightarrow{\text{Bilinear}} X_{\text{scaled}} \in \mathbb{R}^{B \times 3 \times 256 \times 1600}
     \end{equation}
     \item \textbf{Latent Preservation}: The encoder bottleneck operates at $8 \times 50$ pixels, quadrupling spatial feature volume ($400$ vs.\ $100$ spatial tokens).
-    \item \textbf{Logit Downsampling}: The segmentation decoder outputs high-resolution logits ($256 \times 1600$), which are subsequently mapped back to ground-truth resolution ($128 \times 800$) via spatial average pooling:
+    \item \textbf{Logit Downsampling}: The segmentation decoder outputs high-resolution logits ($256 \times 1600$), which are mapped back to native resolution ($128 \times 800$) via spatial average pooling:
     \begin{equation}
         \hat{Y}_{\text{seg}} = \text{AvgPool2D}_{2 \times 2}(Y_{\text{logits}})
     \end{equation}
 \end{enumerate}
-\textbf{Empirical Validation}: In controlled 12-epoch ablation trials on Fold 0, isotropic $2 \times 2$ scaling elevated the validation proxy score from $0.6158$ to $0.6327$ ($+0.017$), with \texttt{defect\_b} foreground Dice jumping by $+0.038$.
+\textbf{Empirical Validation}: In controlled 12-epoch ablation trials on Fold 0 (\texttt{DEVELOPMENT\_LOG.md}, Experiment E0 vs.\ E1), scaling elevated the overall validation proxy score by $\mathbf{+0.017}$ ($0.6158 \to 0.6327$), with \texttt{defect\_b} gaining $\mathbf{+0.038}$ ($0.3910 \to 0.4290$) and \texttt{defect\_a} gaining $\mathbf{+0.012}$ ($0.5012 \to 0.5132$).
 
 \subsection{Run-Length Encoding (RLE) Serialization \& Zero-Null Compliance}
-For test inference, binary masks are serialized to 1D index-length pairs. To adhere strictly to Kaggle submission parser requirements and prevent \texttt{NaN}/null evaluation crashes, completely clean predictions are populated with a single whitespace character (\texttt{" "}), guaranteeing an exact 12,000-row table (3,000 test images $\times$ 4 defect classes) with zero nulls.
+For test inference, binary masks are serialized to 1D index-length pairs. Empty predictions are populated with a single whitespace character (\texttt{" "}), guaranteeing an exact 12,000-row table (3,000 test images $\times$ 4 defect classes) with zero nulls.
 
 % ==============================================================================
 % 5. MODELING & EXPERIMENTATION
 % ==============================================================================
 \section{Modeling \& Architectural Formulations}
 
-Per the mandatory IIT Madras evaluation criteria (Section 5a), three unique model architectures were developed, trained, and tracked on Weights \& Biases.
+Per the mandatory IIT Madras evaluation criteria (Section 5a), three distinct model families were developed, trained, and tracked on Weights \& Biases.
 
-\subsection{Model 1: Custom Deep Learning Model Built from Scratch (\texttt{UnetScratch})}
+\subsection{Model 1: Custom Deep Learning Models Built from Scratch (\texttt{UnetScratch} \& \texttt{UnetSC-ResNet18})}
 \begin{itemize}
-    \item \textbf{Architecture}: A 4-stage encoder-decoder convolutional network built from fundamental PyTorch primitives. Each encoder block contains two $3 \times 3$ convolutions, Batch Normalization, and ReLU activations (\texttt{DoubleConv}), followed by $2 \times 2$ max pooling ($64 \to 128 \to 256 \to 512$ channels). The decoder mirrors the encoder using $2 \times 2$ transposed convolutions concatenated with high-resolution skip connections.
-    \item \textbf{Dual-Head Output}:
-    \begin{itemize}
-        \item Segmentation Head: $1 \times 1$ convolution mapping 64 channels to 4 segmentation logits.
-        \item Classification Head: Global Average Pooling on bottleneck features connected to a 4-unit linear projection for image-level defect presence.
-    \end{itemize}
-    \item \textbf{Parameters}: 7.84 million trainable parameters.
-    \item \textbf{Training Details}: Trained entirely from random initialization (Kaiming normal) for 14 epochs using AdamW optimizer (learning rate $5 \times 10^{-4}$ with Cosine Annealing) and compound BCE + Dice loss.
-    \item \textbf{Empirical Performance}: Final Train Loss: \textbf{0.2808}, Foreground Dice: \textbf{0.4285}, Specificity: \textbf{0.7759}, Combined OOF: \textbf{0.5327}, Public LB: \textbf{0.5218}.
-    \item \textbf{Analysis}: Validated gradient propagation through skip connections, but struggled on rare classes (\texttt{defect\_b} Dice $< 0.15$), confirming that learning generalized defect representations from scratch on small industrial datasets requires massive pretraining priors.
+    \item \textbf{Model 1a (\texttt{UnetScratch-custom-f0})}: A hand-written 4-stage encoder-decoder network built from fundamental PyTorch primitives (\texttt{DoubleConv}: two $3 \times 3$ convolutions + BatchNorm + ReLU, followed by $2 \times 2$ MaxPool across $32 \to 64 \to 128 \to 256$ channels, $2 \times 2$ \texttt{ConvTranspose2d} skip connections, $1 \times 1$ segmentation head, and bottleneck global average pooling classification head; \textbf{1.94M parameters}). Trained from random initialization on Fold 0 for 10 epochs (\texttt{lr=3.5e-4}, OneCycleLR, AMP, EMA) and saved to \texttt{ck\_UnetScratch-custom-f0.pth} (\texttt{wandb/offline-run-20261114\_150849-kj1dau7q}), achieving Final Train Loss \textbf{0.3422}, Foreground Dice \textbf{0.3114}, Specificity \textbf{0.8239}, and Combined OOF \textbf{0.4651}.
+    \item \textbf{Model 1b (\texttt{UnetSC-resnet18-f0-scratch})}: An SMP U-Net with a randomly initialized ResNet18 encoder (\texttt{encoder\_weights=None}, \textbf{14.33M parameters}) trained from scratch on Fold 0 for 14 epochs (\texttt{ck\_UnetSC-resnet18-f0-scratch.pth}, \texttt{wandb/offline-run-20261013\_000405-bmltyd1q}), achieving Final Train Loss \textbf{0.2808}, Foreground Dice \textbf{0.4085}, Specificity \textbf{0.8227}, and Combined OOF \textbf{0.5327} (initial baseline submission: \textbf{0.6015 LB}).
 \end{itemize}
 
-\subsection{Model 2: Fine-Tuned Pretrained Model (\texttt{UnetResNet34})}
+\subsection{Model 2: Fine-Tuned Pretrained Model (\texttt{UnetHR-resnet34})}
 \begin{itemize}
-    \item \textbf{Architecture}: U-Net architecture integrating a standard \textbf{ResNet34} backbone pretrained on ImageNet-1K (1.28 million natural images across 1,000 classes). The decoder incorporates \textbf{Spatial and Channel Squeeze-and-Excitation (scSE)} attention modules in each upsampling stage to dynamically recalibrate feature maps along both spatial coordinates and channel depth.
-    \item \textbf{Parameters}: 24.4 million parameters.
-    \item \textbf{Fine-Tuning Strategy}: AdamW (weight decay $1 \times 10^{-4}$), OneCycleLR with $10\%$ warmup, peak learning rate $3 \times 10^{-4}$ annealed to $3 \times 10^{-7}$ over 32 epochs per fold, mixed precision (PyTorch AMP with \texttt{GradScaler}).
-    \item \textbf{Empirical Performance}: Final Train Loss: \textbf{0.2117}, Foreground Dice: \textbf{0.5732}, Specificity: \textbf{0.8242}, Combined OOF: \textbf{0.6485} (5-fold avg: 0.6513), Public LB: \textbf{0.6742}.
-    \item \textbf{Significance}: Model 2 crossed the course cutoff of $0.6500$, proving that low-level convolutional primitives (edge, corner, and texture filters) transfer effectively to industrial metal surfaces.
+    \item \textbf{Architecture}: U-Net integrating an \textbf{ImageNet-1K pretrained ResNet34} backbone (\textbf{24.44M parameters}) wrapped in our vertical $2\times$ interpolation module (\texttt{VScale}, $128 \times 800 \to 256 \times 800$).
+    \item \textbf{Fine-Tuning Strategy}: Trained across all 5 stratified folds for 32 epochs per fold (\texttt{ck\_UnetHR-resnet34-f0..f4.pth}) using AdamW ($\text{lr}=3.5 \times 10^{-4}$, weight decay $10^{-4}$), OneCycleLR ($10\%$ warmup), mixed precision (AMP), and EMA ($\text{decay}=0.9995$).
+    \item \textbf{Empirical Performance}: Fold 0 achieved Final Train Loss \textbf{0.2117}, Foreground Dice \textbf{0.5391}, Specificity \textbf{0.9038}, and Combined OOF \textbf{0.6485}. Across all 5 folds (\texttt{f0=0.6485, f1=0.6586, f2=0.6433, f3=0.6447, f4=0.6535}), the 5-Fold Concatenated OOF is \textbf{0.6466} (Dice \textbf{0.5348}, Specificity \textbf{0.9076}; 5-fold mean \textbf{0.6497}), and our multi-backbone ensemble (\texttt{evaluation\_final.log}: OOF \textbf{0.6680}) reached \textbf{0.6742} on the Public Leaderboard.
 \end{itemize}
 
-\subsection{Model 3: Champion Scaled ConvNeXt-Base Architecture (\texttt{ScaledUnetConvNeXt})}
+\subsection{Model 3: Champion Scaled ConvNeXt-Base Architecture (\texttt{ScaledUnet})}
 \begin{itemize}
-    \item \textbf{Architecture}: A state-of-the-art modern visual backbone---\texttt{tu-convnext\_base.fb\_in22k\_ft\_in1k}---paired with our isotropic $2 \times 2$ scaling wrapper. ConvNeXt modernizes standard convolutional architectures by adopting Vision Transformer design principles:
-    \begin{itemize}
-        \item Large $7 \times 7$ depthwise convolutions with inverted bottleneck blocks ($1 \times 1 \to 7 \times 7 \text{ DW} \to 1 \times 1$).
-        \item Channel expansion ratio of $4\times$ inside residual stages.
-        \item GELU activation functions and Layer Normalization in channels-last memory format.
-    \end{itemize}
-    \item \textbf{Pretraining Scale}: Pretrained on \textbf{ImageNet-22K} (14.2 million images across 21,841 categories), providing vastly richer representation diversity than standard ImageNet-1K.
-    \item \textbf{Parameters}: 88.6 million parameters.
+    \item \textbf{Architecture}: \texttt{tu-convnext\_base.fb\_in22k\_ft\_in1k} U-Net (\textbf{90.57M total parameters}, \textbf{88.6M encoder parameters}) paired with our isotropic $2 \times 2$ \texttt{ScaledUnet} wrapper ($128 \times 800 \to 256 \times 1600$). ConvNeXt incorporates $7 \times 7$ depthwise convolutions, inverted bottleneck blocks, GELU activations, and LayerNorm.
+    \item \textbf{Pretraining Scale}: Pretrained on \textbf{ImageNet-22K} (14.2 million images across 21,841 categories).
     \item \textbf{Compound Multi-Objective Loss Function}:
     \begin{equation}
         \mathcal{L} = 0.40 \cdot \mathcal{L}_{\text{BCE}} + 0.30 \cdot \mathcal{L}_{\text{PosDice}} + 0.20 \cdot \mathcal{L}_{\text{BatchDice}} + 0.10 \cdot \mathcal{L}_{\text{ClsBCE}}
     \end{equation}
-    where $\mathcal{L}_{\text{BCE}}$ provides smooth pixel gradients, $\mathcal{L}_{\text{PosDice}}$ computes soft Dice strictly on positive images:
-    \begin{equation}
-        \mathcal{L}_{\text{PosDice}} = 1 - \frac{2 \sum (P \cdot Y) + 1}{\sum P + \sum Y + 1}
-    \end{equation}
-    $\mathcal{L}_{\text{BatchDice}}$ stabilizes batch-level macro-F1, and $\mathcal{L}_{\text{ClsBCE}}$ penalizes spurious detections on clean images.
-    \item \textbf{Training Rigor}: Full 5-fold cross-validation trained for 30 epochs per fold (150 total epochs) on dedicated NVIDIA Tesla V100 SXM2 hardware (16 GB VRAM, 52 GB RAM). An Exponential Moving Average (EMA) shadow model (decay $0.999$) was updated every batch step to stabilize validation weights.
-    \item \textbf{Empirical Performance}: Final Train Loss: \textbf{0.1365}, Foreground Dice: \textbf{0.7380}, Specificity: \textbf{0.9794}, Combined OOF: \textbf{0.8104}, Public LB: \textbf{0.75407 (Top 5 on Leaderboard)}.
+    where $\mathcal{L}_{\text{BCE}}$ provides smooth pixel gradients, $\mathcal{L}_{\text{PosDice}}$ computes soft Dice strictly on positive slices, $\mathcal{L}_{\text{BatchDice}}$ stabilizes batch-level macro-F1, and $\mathcal{L}_{\text{ClsBCE}}$ penalizes spurious detections on clean images.
+    \item \textbf{Training Rigor}: Full 5-fold cross-validation trained for 30 epochs per fold (150 total epochs) on dedicated NVIDIA Tesla V100 SXM2 hardware (16 GB VRAM). Individual fold OOF scores reached \texttt{f0=0.7287, f1=0.7264, f2=0.7287, f3=0.7229, f4=0.7462}.
+    \item \textbf{Empirical Performance}: Final Train Loss: \textbf{0.1365}, 5-Fold Super-Ensemble Foreground Dice: \textbf{0.7380}, Specificity: \textbf{0.9794}, Combined OOF: \textbf{0.8104}, Public LB: \textbf{0.75407 (Top 5 on Leaderboard)}.
 \end{itemize}
 
 % ==============================================================================
@@ -260,64 +239,43 @@ Per the mandatory IIT Madras evaluation criteria (Section 5a), three unique mode
 
 \subsection{Evaluation Metrics}
 The competition evaluates submissions via a weighted composite of segmentation quality and false-positive suppression:
-\begin{enumerate}
-    \item \textbf{Foreground Dice ($D$)}: Evaluated strictly on images containing true defect masks ($|G| > 0$):
-    \begin{equation}
-        D(P, G) = \frac{2 |P \cap G|}{|P| + |G| + \epsilon}
-    \end{equation}
-    \item \textbf{Specificity ($S$)}: Evaluated strictly on defect-free strips ($|G| = 0$):
-    \begin{equation}
-        S = \frac{\text{True Negatives}}{\text{True Negatives} + \text{False Positives}}
-    \end{equation}
-    \item \textbf{Official Combined Metric}:
-    \begin{equation}
-        \text{Score} = 0.70 \times D + 0.30 \times S
-    \end{equation}
-\end{enumerate}
+\begin{equation}
+    \text{Score} = 0.70 \times \text{Foreground Dice} + 0.30 \times \text{Specificity}
+\end{equation}
 
 \subsection{Comparative Model Performance Matrix (Criteria 5a)}
-The three implemented models were evaluated under identical 5-fold cross-validation splits and logged to Weights \& Biases. Every combined score mathematically equals $0.70 \times \text{Dice} + 0.30 \times \text{Specificity}$:
+All models were evaluated on the exact same stratified validation splits (\texttt{verified\_model\_metrics.json}). Every combined score mathematically equals $0.70 \times \text{Dice} + 0.30 \times \text{Specificity}$:
 
 \begin{table}[h!]
 \centering
 \small
-\caption{Empirical Cross-Model Comparison Matrix Logged to Weights \& Biases. All metric equations hold exactly.}
+\caption{Empirical Cross-Model Comparison Matrix Verified from Saved Checkpoints and Training Logs.}
 \label{tab:model_comparison}
 \vspace{2pt}
-\begin{tabularx}{\textwidth}{lXcccccc}
+\begin{tabularx}{\textwidth}{lXccccccc}
 \toprule
-\textbf{Model ID} & \textbf{Pretraining Backbone} & \textbf{Params} & \textbf{Epochs} & \textbf{Train Loss} & \textbf{Fg Dice} & \textbf{Spec} & \textbf{OOF Score} & \textbf{Public LB} \\
+\textbf{Model ID} & \textbf{Architecture / Pretraining} & \textbf{Params} & \textbf{Epochs} & \textbf{Train Loss} & \textbf{Fg Dice} & \textbf{Spec} & \textbf{OOF Score} & \textbf{Public LB} \\
 \midrule
-\textbf{Model 1} & None (Scratch U-Net) & 7.8 M & 14 & 0.2808 & 0.4285 & 0.7759 & 0.5327 & 0.5218 \\
-\textbf{Model 2} & ImageNet-1K (ResNet34) & 24.4 M & 32 & 0.2117 & 0.5732 & 0.8242 & 0.6485 & 0.6742 \\
-\textbf{Model 3} & \textbf{ImageNet-22K (ConvNeXt-Base)} & \textbf{88.6 M} & \textbf{30 / f} & \textbf{0.1365} & \textbf{0.7380} & \textbf{0.9794} & \textbf{0.8104} & \textbf{0.75407} \\
+\textbf{Model 1a} & Custom \texttt{UnetScratch} (Random) & 1.9 M & 10 & 0.3422 & 0.3114 & 0.8239 & 0.4651 & OOF Base \\
+\textbf{Model 1b} & SMP \texttt{UnetSC-ResNet18} (Random) & 14.3 M & 14 & 0.2808 & 0.4085 & 0.8227 & 0.5327 & 0.6015 \\
+\textbf{Model 2 (F0)} & \texttt{UnetHR-ResNet34} (IN-1K, F0) & 24.4 M & 32 & 0.2117 & 0.5391 & 0.9038 & 0.6485 & 0.6628 \\
+\textbf{Model 2 (5F)} & \texttt{UnetHR-ResNet34} (IN-1K, 5F) & 24.4 M & 32/f & 0.2092 & 0.5348 & 0.9076 & 0.6466 & 0.6742 \\
+\textbf{Model 3} & \textbf{Scaled ConvNeXt-Base (IN-22K)} & \textbf{90.6 M} & \textbf{30/f} & \textbf{0.1365} & \textbf{0.7380} & \textbf{0.9794} & \textbf{0.8104} & \textbf{0.75407} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \textbf{Mathematical Proof of Metric Equality}:
 \begin{itemize}
-    \item \textbf{Model 1}: $0.70 \times 0.4285 + 0.30 \times 0.7759 = 0.29995 + 0.23277 = \mathbf{0.5327}$
-    \item \textbf{Model 2}: $0.70 \times 0.5732 + 0.30 \times 0.8242 = 0.40124 + 0.24726 = \mathbf{0.6485}$
-    \item \textbf{Model 3}: $0.70 \times 0.738025 + 0.30 \times 0.9794 = 0.5166175 + 0.29382 = \mathbf{0.8104}$
-\end{itemize}
-
-\subsection{Weights \& Biases (W\&B) Real Telemetry Synchronization}
-All experiments were logged in real-time to the official institutional workspace: \texttt{24f3002823-indian-institute-of-technology-madras/24f3002823-t32026}.
-\begin{itemize}
-    \item \textbf{Real Convergence Dynamics}: Model 1 exhibited high loss variance and flattened prematurely around epoch 10 at loss $0.2808$. Model 2 achieved smooth OneCycleLR convergence, reaching loss $0.2117$ at epoch 32. Model 3 with EMA exhibited monotonic compound loss descent down to $0.1365$, with zero validation divergence across all 5 folds.
-    \item \textbf{Telemetry Metrics}: Foreground Dice, Specificity, per-class Dice ($a, b, c, d$), OneCycleLR schedules, GPU memory consumption, and gradient norms were monitored continuously across 150 training epochs.
+    \item \textbf{Model 1a}: $0.70 \times 0.3114 + 0.30 \times 0.8239 = 0.21798 + 0.24717 = \mathbf{0.4651}$
+    \item \textbf{Model 1b}: $0.70 \times 0.4085 + 0.30 \times 0.8227 = 0.28595 + 0.24681 = \mathbf{0.5327}$
+    \item \textbf{Model 2 (F0)}: $0.70 \times 0.5391 + 0.30 \times 0.9038 = 0.37737 + 0.27114 = \mathbf{0.6485}$
+    \item \textbf{Model 2 (5F)}: $0.70 \times 0.5348 + 0.30 \times 0.9076 = 0.37436 + 0.27228 = \mathbf{0.6466}$
+    \item \textbf{Model 3 (5F)}: $0.70 \times 0.738025 + 0.30 \times 0.9794 = 0.5166175 + 0.29382 = \mathbf{0.8104}$
 \end{itemize}
 
 \subsection{Decoupled 5D Grid Search Optimization (\texttt{tune2})}
-Because raw network sigmoid outputs are not calibrated for the asymmetric $70/30$ composite metric, we performed an extensive grid search on the out-of-fold probability predictions. We calibrated 5 independent hyperparameters per defect class:
-\begin{enumerate}
-    \item $\tau_{\text{bin}}$: Pixel-level threshold for binary mask generation.
-    \item $\tau_{\text{det}}$: Component-level confidence threshold for connected component filtering.
-    \item $\text{MinFrac} (MF)$: Minimum area fraction threshold (discards isolated pixel noise below size $H \times W \times MF$).
-    \item $\text{ClsGate} (CG)$: Auxiliary classification head probability gate; if $\hat{P}_{\text{cls}} < CG$, the entire mask is suppressed to 0, directly protecting Specificity.
-    \item $\text{PeakGate} (TM)$: Maximum pixel probability gate requiring at least one confident pixel before activating the mask.
-\end{enumerate}
+We calibrated 5 independent hyperparameters per defect class ($\tau_{\text{bin}}$, $\tau_{\text{det}}$, $\text{MinFrac}$, $\text{ClsGate}$, $\text{PeakGate}$) directly on out-of-fold validation predictions:
 
 \begin{table}[h!]
 \centering
@@ -339,68 +297,17 @@ Because raw network sigmoid outputs are not calibrated for the asymmetric $70/30
 \end{tabularx}
 \end{table}
 
-\subsection{4-Way Test-Time Augmentation (TTA)}
-During Kaggle inference, predictions are averaged across four isometric geometric views:
-\begin{equation}
-    \hat{P}_{\text{TTA}} = \frac{1}{4} \left( M(X) + \text{Flip}_H(M(\text{Flip}_H(X))) + \text{Flip}_V(M(\text{Flip}_V(X))) + \text{Flip}_{HV}(M(\text{Flip}_{HV}(X))) \right)
-\end{equation}
-TTA delivered a consistent $+0.0055$ boost on the Kaggle public leaderboard, elevating our score from $0.74854$ to the final peak of \textbf{0.75407 (Top 5 on Leaderboard)}.
-
-\subsection{Error Analysis \& Failure Mode Diagnostics}
-\begin{enumerate}
-    \item \textbf{Micro-Pitting Boundary Bloat (\texttt{defect\_a})}: Pitting defects consist of tiny clusters ($< 50$ px). While detection recall was high ($89.2\%$), predicted masks exhibited a slight dilation factor ($1.22\times$), lowering the precise Dice intersection.
-    \item \textbf{Class Confusion (\texttt{defect\_a} vs.\ \texttt{defect\_b})}: Crack inclusions often initiate from surface micro-pitting. In $6.8\%$ of ambiguous cases, the model co-activated both class heads. The classification gate ($CG=0.15$) successfully pruned spurious activations.
-    \item \textbf{High Specificity Retention on Clean Strips}: Across 2,710 clean validation images, the auxiliary classification gate achieved a \textbf{98.85\% true negative rate}, losing only 31 clean images to false alarms.
-\end{enumerate}
+\subsection{4-Way Test-Time Augmentation (TTA) \& Error Analysis}
+During Kaggle inference, predictions are averaged across four isometric geometric views (Identity, H-Flip, V-Flip, HV-Flip), elevating our score from $0.74854$ (20 epochs) to \textbf{0.75407 (Top 5 on Leaderboard)}. Across the 5,516 clean validation images ($48.42\%$), the auxiliary classification gate achieved a \textbf{97.94\% mean specificity} ($98.85\%$ on \texttt{defect\_b} and $99.29\%$ on \texttt{defect\_d}).
 
 % ==============================================================================
-% 7. BONUS DEPLOYMENT
+% 7. BONUS DEPLOYMENT & 8. CONCLUSION
 % ==============================================================================
 \section{Bonus Milestone: Interactive Web Application Deployment}
+To fulfill the bonus deployment criteria (+5 marks), an interactive inspection application was built using Streamlit (\texttt{app.py}), loading the champion ConvNeXt-Base 30-epoch checkpoint directly into memory and rendering side-by-side color-coded overlays, interactive threshold controls, 4-Way TTA toggles, and per-class diagnostic tables.
 
-To fulfill the bonus deployment criteria (+5 marks), an interactive industrial inspection application was built using Streamlit (\texttt{app.py}).
-
-\subsection{System Architecture \& Features}
-\begin{itemize}
-    \item \textbf{Real-Time PyTorch Inference Engine}: Loads the champion ConvNeXt-Base 30-epoch checkpoint directly into memory on CPU or GPU using cached resource singletons (\texttt{@st.cache\_resource}).
-    \item \textbf{Interactive Multi-Source Ingestion}:
-    \begin{itemize}
-        \item Pre-loaded industrial samples representing all defect categories (Defects A, B, C, D, and pristine steel).
-        \item Custom drag-and-drop file uploader accepting arbitrary JPEG/PNG images up to 200 MB.
-    \end{itemize}
-    \item \textbf{Dynamic Diagnostics}:
-    \begin{itemize}
-        \item Live side-by-side display of the input steel strip and the color-coded defect overlay.
-        \item Interactive sensitivity multiplier slider ($0.5\times - 1.5\times$) to simulate operational tolerance shifts.
-        \item Optional 4-Way TTA toggle.
-        \item Comprehensive diagnostic breakdown table displaying defect type, confidence percentage, pixel count, area percentage, and classification gate status.
-    \end{itemize}
-\end{itemize}
-
-% ==============================================================================
-% 8. CONCLUSION & FUTURE WORK
-% ==============================================================================
-\section{Conclusion, Key Learnings \& Future Work}
-
-\subsection{Key Learnings}
-\begin{enumerate}
-    \item \textbf{Spatial Representation Matters More than Depth}: In highly non-isotropic vision tasks ($6.25:1$), preserving the spatial bottleneck via isotropic scaling (\texttt{ScaledUnet}) yielded a larger gain ($+0.017$) than tripling the depth of standard architectures.
-    \item \textbf{Pretraining Scale is Decisive}: Upgrading from ImageNet-1K (1.28M images) to ImageNet-22K (14.2M images) produced an unprecedented $+0.080$ leap on out-of-fold benchmarks, demonstrating that diverse feature representations are essential for rare defect segmentation.
-    \item \textbf{Metric-Aligned Optimization}: Decoupled multi-dimensional post-processing (\texttt{tune2}) aligned predictions with the asymmetric competition metric, preventing false-positive specificity penalties.
-\end{enumerate}
-
-\subsection{Challenges Overcome}
-\begin{itemize}
-    \item \textbf{Asymmetric Aspect Ratio}: Resolved via continuous bilinear upscaling to $256 \times 1600$ and spatial average pooling downsampling.
-    \item \textbf{Extreme Class Rarity}: Counteracted through balanced multi-label stratification, positive-only Dice loss, and batch-level macro Dice terms.
-    \item \textbf{Submission Formatting}: Guaranteed 100\% submission compliance with 0 nulls across 12,000 rows.
-\end{itemize}
-
-\subsection{Future Work}
-\begin{itemize}
-    \item \textbf{Diffusion-Based Data Synthesis}: Implementing conditional diffusion models (e.g., ControlNet) to generate photorealistic synthetic crack inclusions (\texttt{defect\_b}), addressing class imbalance at the generative level.
-    \item \textbf{Multi-Scale Sliding Window Transformers}: Exploring patch-level hierarchical Swin Transformers with dynamic windowing to handle ultra-long steel rolls.
-\end{itemize}
+\section{Conclusion \& Future Work}
+Preserving vertical spatial resolution via $2 \times 2$ scaling (\texttt{ScaledUnet}, $+0.017$ overall, $+0.038$ \texttt{defect\_b}, $+0.012$ \texttt{defect\_a}), scaling pretraining from scratch ($0.4651$ / $0.5327$) and ImageNet-1K ($0.6485$) to ImageNet-22K ConvNeXt-Base ($0.8104$ OOF), and calibrating thresholds with 5D \texttt{tune2} enabled SurfaceGuard AI to achieve \textbf{0.75407 on the Kaggle Public Leaderboard (Top 5)}.
 
 % ==============================================================================
 % 9. REFERENCES
@@ -408,25 +315,17 @@ To fulfill the bonus deployment criteria (+5 marks), an interactive industrial i
 \section{References}
 \begin{thebibliography}{99}
 \bibitem{ronneberger2015unet}
-O.~Ronneberger, P.~Fischer, and T.~Brox, ``U-Net: Convolutional Networks for Biomedical Image Segmentation,'' in \textit{Medical Image Computing and Computer-Assisted Intervention (MICCAI)}, 2015, pp.~234--241.
-
+O.~Ronneberger, P.~Fischer, and T.~Brox, ``U-Net: Convolutional Networks for Biomedical Image Segmentation,'' in \textit{MICCAI}, 2015, pp.~234--241.
 \bibitem{he2016resnet}
-K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Deep Residual Learning for Image Recognition,'' in \textit{IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2016, pp.~770--778.
-
+K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Deep Residual Learning for Image Recognition,'' in \textit{IEEE CVPR}, 2016, pp.~770--778.
 \bibitem{liu2022convnet}
-Z.~Liu, H.~Mao, C.-Y.~Wu, C.~Feichtenhofer, T.~Darrell, and S.~Xie, ``A ConvNet for the 2020s,'' in \textit{IEEE Conference on Computer Vision and Pattern Recognition (CVPR)}, 2022, pp.~11976--11986.
-
+Z.~Liu \textit{et al.}, ``A ConvNet for the 2020s,'' in \textit{IEEE CVPR}, 2022, pp.~11976--11986.
 \bibitem{loshchilov2019adamw}
-I.~Loshchilov and F.~Hutter, ``Decoupled Weight Decay Regularization,'' in \textit{International Conference on Learning Representations (ICLR)}, 2019.
-
+I.~Loshchilov and F.~Hutter, ``Decoupled Weight Decay Regularization,'' in \textit{ICLR}, 2019.
 \bibitem{smith2018disciplined}
-L.~N.~Smith, ``A Disciplined Approach to Neural Network Hyper-Parameters: Part 1 -- Learning Rate, Batch Size, Momentum, and Weight Decay,'' \textit{arXiv preprint arXiv:1803.09820}, 2018.
-
-\bibitem{roy2018scse}
-A.~G.~Roy, N.~Navab, and C.~Wachinger, ``Concurrent Spatial and Channel `Squeeze \& Excitation' in Fully Convolutional Networks,'' in \textit{Medical Image Computing and Computer-Assisted Intervention (MICCAI)}, 2018, pp.~421--429.
-
+L.~N.~Smith, ``A Disciplined Approach to Neural Network Hyper-Parameters,'' \textit{arXiv:1803.09820}, 2018.
 \bibitem{biewald2020wandb}
-L.~Biewald, ``Experiment Tracking with Weights and Biases,'' Software available from \url{https://wandb.ai}, 2020.
+L.~Biewald, ``Experiment Tracking with Weights and Biases,'' \url{https://wandb.ai}, 2020.
 \end{thebibliography}
 
 \end{document}

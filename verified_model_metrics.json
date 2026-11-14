@@ -1,0 +1,626 @@
+{
+  "UnetSC_resnet18_f0_scratch_fast": {
+    "combined_score": 0.5327,
+    "mean_fg_dice": 0.4085,
+    "mean_specificity": 0.8227,
+    "per_class": {
+      "defect_a": {
+        "score": 0.4239,
+        "dice": 0.2688,
+        "spec": 0.7857,
+        "params": [
+          6,
+          6,
+          0.004,
+          0.0,
+          0.0
+        ]
+      },
+      "defect_b": {
+        "score": 0.4499,
+        "dice": 0.2961,
+        "spec": 0.8088,
+        "params": [
+          0,
+          0,
+          0.008,
+          0.0,
+          0.0
+        ]
+      },
+      "defect_c": {
+        "score": 0.5861,
+        "dice": 0.4684,
+        "spec": 0.8608,
+        "params": [
+          9,
+          9,
+          0.008,
+          0.25,
+          0.0
+        ]
+      },
+      "defect_d": {
+        "score": 0.6711,
+        "dice": 0.6007,
+        "spec": 0.8354,
+        "params": [
+          5,
+          5,
+          0.008,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "UnetSC_resnet18_f0_scratch_full": {
+    "combined_score": 0.5349,
+    "mean_fg_dice": 0.4188,
+    "mean_specificity": 0.806,
+    "per_class": {
+      "defect_a": {
+        "score": 0.4246,
+        "dice": 0.2699,
+        "spec": 0.7857,
+        "params": [
+          2,
+          6,
+          0.004,
+          0.0,
+          0.0
+        ]
+      },
+      "defect_b": {
+        "score": 0.4523,
+        "dice": 0.2995,
+        "spec": 0.8088,
+        "params": [
+          5,
+          0,
+          0.008,
+          0.0,
+          0.0
+        ]
+      },
+      "defect_c": {
+        "score": 0.5872,
+        "dice": 0.4926,
+        "spec": 0.808,
+        "params": [
+          7,
+          9,
+          0.004,
+          0.25,
+          0.0
+        ]
+      },
+      "defect_d": {
+        "score": 0.6757,
+        "dice": 0.6132,
+        "spec": 0.8215,
+        "params": [
+          0,
+          8,
+          0.004,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "UnetHR_resnet34_folds": {
+    "fold_0": {
+      "combined_score": 0.6485,
+      "mean_fg_dice": 0.5391,
+      "mean_specificity": 0.9038,
+      "per_class": {
+        "defect_a": {
+          "score": 0.565,
+          "dice": 0.4105,
+          "spec": 0.9254,
+          "params": [
+            9,
+            9,
+            0.001,
+            0.15,
+            0.0
+          ]
+        },
+        "defect_b": {
+          "score": 0.5572,
+          "dice": 0.4155,
+          "spec": 0.8877,
+          "params": [
+            4,
+            4,
+            0.004,
+            0.0,
+            0.0
+          ]
+        },
+        "defect_c": {
+          "score": 0.7003,
+          "dice": 0.6233,
+          "spec": 0.88,
+          "params": [
+            7,
+            7,
+            0.002,
+            0.25,
+            0.0
+          ]
+        },
+        "defect_d": {
+          "score": 0.7714,
+          "dice": 0.7069,
+          "spec": 0.9221,
+          "params": [
+            2,
+            2,
+            0.002,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "fold_1": {
+      "combined_score": 0.6586,
+      "mean_fg_dice": 0.5491,
+      "mean_specificity": 0.9143,
+      "per_class": {
+        "defect_a": {
+          "score": 0.5703,
+          "dice": 0.4277,
+          "spec": 0.903,
+          "params": [
+            8,
+            8,
+            0.002,
+            0.0,
+            0.0
+          ]
+        },
+        "defect_b": {
+          "score": 0.5729,
+          "dice": 0.4216,
+          "spec": 0.926,
+          "params": [
+            2,
+            2,
+            0.004,
+            0.0,
+            0.0
+          ]
+        },
+        "defect_c": {
+          "score": 0.6996,
+          "dice": 0.6176,
+          "spec": 0.8911,
+          "params": [
+            7,
+            7,
+            0.002,
+            0.25,
+            0.0
+          ]
+        },
+        "defect_d": {
+          "score": 0.7917,
+          "dice": 0.7295,
+          "spec": 0.937,
+          "params": [
+            8,
+            8,
+            0.004,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "fold_2": {
+      "combined_score": 0.6433,
+      "mean_fg_dice": 0.5227,
+      "mean_specificity": 0.9246,
+      "per_class": {
+        "defect_a": {
+          "score": 0.55,
+          "dice": 0.3922,
+          "spec": 0.918,
+          "params": [
+            7,
+            7,
+            0.001,
+            0.15,
+            0.0
+          ]
+        },
+        "defect_b": {
+          "score": 0.523,
+          "dice": 0.3399,
+          "spec": 0.9504,
+          "params": [
+            0,
+            0,
+            0.004,
+            0.15,
+            0.0
+          ]
+        },
+        "defect_c": {
+          "score": 0.7068,
+          "dice": 0.6181,
+          "spec": 0.9136,
+          "params": [
+            9,
+            9,
+            0.002,
+            0.25,
+            0.0
+          ]
+        },
+        "defect_d": {
+          "score": 0.7932,
+          "dice": 0.7405,
+          "spec": 0.9164,
+          "params": [
+            8,
+            8,
+            0.002,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "fold_3": {
+      "combined_score": 0.6447,
+      "mean_fg_dice": 0.5254,
+      "mean_specificity": 0.9231,
+      "per_class": {
+        "defect_a": {
+          "score": 0.5518,
+          "dice": 0.3929,
+          "spec": 0.9224,
+          "params": [
+            8,
+            8,
+            0.001,
+            0.15,
+            0.0
+          ]
+        },
+        "defect_b": {
+          "score": 0.5592,
+          "dice": 0.4098,
+          "spec": 0.9079,
+          "params": [
+            9,
+            9,
+            0.002,
+            0.0,
+            0.0
+          ]
+        },
+        "defect_c": {
+          "score": 0.6925,
+          "dice": 0.6036,
+          "spec": 0.8999,
+          "params": [
+            6,
+            6,
+            0.001,
+            0.25,
+            0.0
+          ]
+        },
+        "defect_d": {
+          "score": 0.7753,
+          "dice": 0.6952,
+          "spec": 0.9623,
+          "params": [
+            9,
+            9,
+            0.002,
+            0.15,
+            0.0
+          ]
+        }
+      }
+    },
+    "fold_4": {
+      "combined_score": 0.6535,
+      "mean_fg_dice": 0.5374,
+      "mean_specificity": 0.9243,
+      "per_class": {
+        "defect_a": {
+          "score": 0.5345,
+          "dice": 0.3668,
+          "spec": 0.9258,
+          "params": [
+            9,
+            9,
+            0.001,
+            0.15,
+            0.0
+          ]
+        },
+        "defect_b": {
+          "score": 0.5685,
+          "dice": 0.4319,
+          "spec": 0.8872,
+          "params": [
+            5,
+            5,
+            0.004,
+            0.0,
+            0.0
+          ]
+        },
+        "defect_c": {
+          "score": 0.7013,
+          "dice": 0.6092,
+          "spec": 0.9163,
+          "params": [
+            6,
+            6,
+            0.002,
+            0.35,
+            0.0
+          ]
+        },
+        "defect_d": {
+          "score": 0.8097,
+          "dice": 0.7419,
+          "spec": 0.968,
+          "params": [
+            3,
+            3,
+            0.004,
+            0.15,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "UnetHR_resnet34_5fold_oof_fast": {
+    "combined_score": 0.6457,
+    "mean_fg_dice": 0.5294,
+    "mean_specificity": 0.9171,
+    "per_class": {
+      "defect_a": {
+        "score": 0.5529,
+        "dice": 0.3936,
+        "spec": 0.9244,
+        "params": [
+          9,
+          9,
+          0.001,
+          0.15,
+          0.0
+        ]
+      },
+      "defect_b": {
+        "score": 0.545,
+        "dice": 0.3978,
+        "spec": 0.8884,
+        "params": [
+          2,
+          2,
+          0.004,
+          0.0,
+          0.0
+        ]
+      },
+      "defect_c": {
+        "score": 0.6991,
+        "dice": 0.6162,
+        "spec": 0.8926,
+        "params": [
+          7,
+          7,
+          0.002,
+          0.25,
+          0.0
+        ]
+      },
+      "defect_d": {
+        "score": 0.7858,
+        "dice": 0.7099,
+        "spec": 0.9629,
+        "params": [
+          7,
+          7,
+          0.002,
+          0.15,
+          0.0
+        ]
+      }
+    }
+  },
+  "UnetHR_resnet34_5fold_oof_full": {
+    "combined_score": 0.6466,
+    "mean_fg_dice": 0.5348,
+    "mean_specificity": 0.9076,
+    "per_class": {
+      "defect_a": {
+        "score": 0.553,
+        "dice": 0.3938,
+        "spec": 0.9244,
+        "params": [
+          7,
+          9,
+          0.001,
+          0.15,
+          0.0
+        ]
+      },
+      "defect_b": {
+        "score": 0.5476,
+        "dice": 0.4035,
+        "spec": 0.8838,
+        "params": [
+          3,
+          9,
+          0.002,
+          0.0,
+          0.0
+        ]
+      },
+      "defect_c": {
+        "score": 0.6994,
+        "dice": 0.6158,
+        "spec": 0.8946,
+        "params": [
+          6,
+          9,
+          0.002,
+          0.25,
+          0.0
+        ]
+      },
+      "defect_d": {
+        "score": 0.7865,
+        "dice": 0.7261,
+        "spec": 0.9275,
+        "params": [
+          4,
+          9,
+          0.002,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "UnetScratch_custom_f0": {
+    "combined_score": 0.4651,
+    "mean_fg_dice": 0.3114,
+    "mean_specificity": 0.8239,
+    "history": [
+      {
+        "epoch": 0,
+        "train_loss": 0.6488,
+        "val_proxy": 0.3024,
+        "fg_dice": 0.027,
+        "specificity": 0.9453
+      },
+      {
+        "epoch": 1,
+        "train_loss": 0.482,
+        "val_proxy": 0.3525,
+        "fg_dice": 0.1606,
+        "specificity": 0.8003
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.4201,
+        "val_proxy": 0.3816,
+        "fg_dice": 0.2055,
+        "specificity": 0.7925
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.3947,
+        "val_proxy": 0.4039,
+        "fg_dice": 0.2055,
+        "specificity": 0.867
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.381,
+        "val_proxy": 0.4188,
+        "fg_dice": 0.2385,
+        "specificity": 0.8394
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.3672,
+        "val_proxy": 0.4313,
+        "fg_dice": 0.2444,
+        "specificity": 0.8676
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.3591,
+        "val_proxy": 0.4389,
+        "fg_dice": 0.2734,
+        "specificity": 0.8251
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.3501,
+        "val_proxy": 0.4543,
+        "fg_dice": 0.2923,
+        "specificity": 0.8324
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.3435,
+        "val_proxy": 0.4605,
+        "fg_dice": 0.3033,
+        "specificity": 0.8275
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.3422,
+        "val_proxy": 0.4651,
+        "fg_dice": 0.3114,
+        "specificity": 0.8239
+      }
+    ],
+    "per_class": {
+      "defect_a": {
+        "score": 0.3683,
+        "dice": 0.2146,
+        "spec": 0.7271,
+        "params": [
+          9,
+          9,
+          0.002,
+          0.0,
+          0.0
+        ]
+      },
+      "defect_b": {
+        "score": 0.3082,
+        "dice": 0.0164,
+        "spec": 0.9892,
+        "params": [
+          0,
+          0,
+          0.002,
+          0.15,
+          0.0
+        ]
+      },
+      "defect_c": {
+        "score": 0.5478,
+        "dice": 0.4477,
+        "spec": 0.7812,
+        "params": [
+          9,
+          9,
+          0.008,
+          0.25,
+          0.0
+        ]
+      },
+      "defect_d": {
+        "score": 0.6362,
+        "dice": 0.5668,
+        "spec": 0.7982,
+        "params": [
+          2,
+          2,
+          0.008,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

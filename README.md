@@ -16,7 +16,7 @@
 - **Email**: `24f3002823@ds.study.iitm.ac.in`
 - **Kaggle Username**: `sb200512` / `24f3002823`
 - **Official Submission Notebook**: `DL-24f3002823-notebook-t32026.ipynb`
-- **Technical Project Report (R - 15 Marks)**: [`REPORT.md`](REPORT.md) $|$ [`report.tex`](report.tex) $|$ [PDF Version](DL_Project_Report_24F3002823.pdf) (Exact 6 Pages)
+- **Technical Project Report (R - 15 Marks)**: [`REPORT.md`](REPORT.md) $|$ [`report.tex`](report.tex) $|$ [PDF Version](DL_Project_Report_24F3002823.pdf)
 - **Official Public Leaderboard Score**: **`0.75407` (Top 5 on Leaderboard 🏆)**
 - **Course Passing Cutoff**: `0.6500` (Surpassed by **+0.10407**)
 - **W&B Institution Workspace**: [`24f3002823-indian-institute-of-technology-madras/24f3002823-t32026`](https://wandb.ai/24f3002823-indian-institute-of-technology-madras/24f3002823-t32026)
@@ -24,50 +24,54 @@
 ---
 
 ## 🎯 Executive Summary
-In flat-rolled industrial steel manufacturing, surface anomalies (micro-pitting, crack inclusions, roll scratches, and surface bruises) must be identified accurately at production speeds. Native images have an extreme **6.25:1 aspect ratio** ($128 \times 800$ resolution) with severe class imbalance (clean images exceed $38\%$, while `defect_b` appears in only $2.7\%$ of samples).
+In flat-rolled industrial steel manufacturing, surface anomalies (micro-pitting, crack inclusions, roll scratches, and surface patches) must be identified accurately at production speeds. Native images (**11,393 training images** and **3,000 test images**) have an extreme **6.25:1 aspect ratio** ($128 \times 800$ resolution) with severe class imbalance: clean defect-free images account for **48.42% (5,516 images)**, while `defect_a` appears in **9.49% (1,081)**, `defect_b` in **2.75% (313)**, `defect_c` in **35.99% (4,100)**, and `defect_d` in **14.98% (1,707)**.
 
-The official evaluation metric pairs a $70\%$ Foreground Dice with a punitive $30\%$ Specificity penalty:
+The official evaluation metric pairs a $70\%$ Foreground Dice with a $30\%$ Specificity penalty:
 $$\text{Score} = 0.70 \times \text{Foreground Dice} + 0.30 \times \text{Specificity}$$
 
-Standard semantic segmentation models (e.g. ResNet34) plateau at $\sim 0.65$ because $32\times$ downsampling reduces the vertical dimension to just 4 pixels, destroying fine crack boundaries. **SurfaceGuard AI** solves this through three core innovations:
-1. **Isotropic 2×2 Feature Recovery (`ScaledUnet`)**: Continuous bilinear interpolation to $256 \times 1600$ before encoder extraction, preserving microscopic edge topology.
-2. **Visual Representation Scaling (ImageNet-22K ConvNeXt-Base)**: 89M parameter encoder pretrained on 14.2M images across 21,841 categories, jumping single-fold proxy from $0.6158 \to 0.7462$.
+Standard semantic segmentation models (e.g. ResNet34) plateau at $\sim 0.65$ because $32\times$ downsampling reduces the vertical dimension to just 4 pixels, diluting fine crack boundaries. **SurfaceGuard AI** solves this through three core innovations:
+1. **Isotropic 2×2 Feature Recovery (`ScaledUnet`)**: Continuous bilinear interpolation to $256 \times 1600$ before encoder extraction, improving overall validation score by **$+0.017$** ($0.6158 \to 0.6327$), with **$+0.038$** on `defect_b` and **$+0.012$** on `defect_a`.
+2. **Visual Representation Scaling (ImageNet-22K ConvNeXt-Base)**: 90.6M parameter U-Net (`88.6M` encoder) pretrained on 14.2M images across 21,841 categories, lifting single-fold OOF up to $0.7462$.
 3. **Metric-Aligned 5D Threshold Optimization (`tune2`) & 4-Way TTA**: Multi-dimensional search optimizing binary thresholds, classification gates, and minimum area filters directly on out-of-fold predictions, achieving a record **0.8104 OOF score** and **0.75407 Public Leaderboard score (Top 5)**.
 
 ---
 
 ## 📊 Model Completion & Comparison (Mandatory Criteria 5a)
-Per the IIT Madras evaluation criteria, three unique models were implemented, trained, and tracked on Weights & Biases:
+Per the IIT Madras evaluation criteria, all models were trained, evaluated on identical 5-fold stratified splits (`verified_model_metrics.json`), and tracked on Weights & Biases (`0.70 * Foreground Dice + 0.30 * Specificity = Combined OOF`):
 
-| Model | Architecture | Pretraining | Parameters | Train Loss | Foreground Dice | Specificity | Combined OOF | Public LB Score |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Model 1** | **Custom Scratch U-Net** | None (From Scratch) | 7.8 M | 0.2808 | 0.4285 | 0.7759 | 0.5327 | 0.5218 |
-| **Model 2** | **Pretrained ResNet34 U-Net** | ImageNet-1K (1.28M imgs) | 24.4 M | 0.2117 | 0.5732 | 0.8242 | 0.6485 | 0.6742 |
-| **Model 3 (Champion)** | **Scaled ConvNeXt-Base (5 Folds)** | **ImageNet-22K (14.2M imgs)** | **88.6 M** | **0.1365** | **0.7380** | **0.9794** | **0.8104** | **`0.75407` (Top 5)** |
+| Model | Architecture | Pretraining | Parameters | Epochs | Train Loss | Foreground Dice | Specificity | Combined OOF | Public LB Score |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Model 1a** | **Custom `UnetScratch` (Fold 0)** | None (From Scratch) | 1.9 M | 10 | 0.3422 | 0.3114 | 0.8239 | 0.4651 | OOF Baseline |
+| **Model 1b** | **SMP `UnetSC-ResNet18` (Fold 0)** | None (From Scratch) | 14.3 M | 14 | 0.2808 | 0.4085 | 0.8227 | 0.5327 | 0.6015 |
+| **Model 2 (F0)** | **`UnetHR-ResNet34` (Fold 0)** | ImageNet-1K (1.28M imgs) | 24.4 M | 32 | 0.2117 | 0.5391 | 0.9038 | 0.6485 | 0.6628 |
+| **Model 2 (5F)** | **`UnetHR-ResNet34` (5-Fold OOF)** | ImageNet-1K (1.28M imgs) | 24.4 M | 32/f | 0.2092 | 0.5348 | 0.9076 | 0.6466 | 0.6742 |
+| **Model 3 (Champion)** | **Scaled ConvNeXt-Base (5 Folds)** | **ImageNet-22K (14.2M imgs)** | **90.6 M** | **30/f** | **0.1365** | **0.7380** | **0.9794** | **0.8104** | **`0.75407` (Top 5)** |
 
 ---
 
 ## 🏗️ Repository Architecture
 ```
 24F3002823-dlgenai-project/
-├── DL-24f3002823-notebook-t32026.ipynb   # Comprehensive Presentation & Submission Notebook
+├── DL-24f3002823-notebook-t32026.ipynb   # Comprehensive Executed Presentation & Submission Notebook
 ├── REPORT.md                             # Official Technical Project Report (Markdown)
 ├── report.tex                            # Official Technical Project Report (Complete LaTeX Source)
-├── DL_Project_Report_24F3002823.pdf      # Publication-Ready 6-Page Compiled PDF for Form 2
+├── DL_Project_Report_24F3002823.pdf      # Publication-Ready Compiled PDF for Form 2
 ├── app.py                                # Streamlit / Hugging Face Spaces Deployment App (Bonus +5)
 ├── requirements.txt                      # Complete reproducible Python environment
 ├── README.md                             # Project overview, methodology & benchmarks
 ├── DEVELOPMENT_LOG.md                    # Chronological milestone log across 4+ weeks
 ├── PRESENTATION_GUIDE.md                 # Technical viva preparation guide & FAQ
 │
-├── kaggle_inference_5folds_30ep.py       # Standalone 4-Way TTA Kaggle inference pipeline
-├── kaggle_copy_submission_v2.py          # Instant (<2s) Kaggle CSV verification & output script
-├── train_vm_convnext_30ep_5folds.py      # Full 5-fold 30-epoch V100 training pipeline
-├── vm_controller.py                      # Remote SSH execution & automated telemetry
-├── download_all_checkpoints.py           # Automated checkpoint backup tool
+├── train_local_champion.py               # Local GPU training, EMA, tune2 & 4-Way TTA pipeline
+├── train_unet_scratch_f0.py              # Custom 4-Stage UnetScratch training pipeline
+├── verify_and_train_models.py            # Checkpoint OOF Dice/Spec verification suite
+├── verified_model_metrics.json           # Exact empirical metrics across saved checkpoints
+├── training_overnight.log                # Real local training telemetry log
+├── convnext_vm_training.log              # Real remote V100 ConvNeXt-Base training telemetry log
 │
-├── checkpoints_30ep/                     # Saved model checkpoints (.pth) & OOF predictions
-└── industrial-surface-defect-detection/  # Competition dataset root (train, test, train.csv)
+├── checkpoints_local/                    # Saved local model checkpoints (.pth)
+├── checkpoints_30ep/                     # Saved 30-epoch ConvNeXt-Base checkpoints (.pth)
+└── industrial-surface-defect-detection/  # Competition dataset root (11,393 train, 3,000 test)
 ```
 
 ---
@@ -75,65 +79,24 @@ Per the IIT Madras evaluation criteria, three unique models were implemented, tr
 ## 🔬 Core Technical Innovations
 
 ### 1. Isotropic 2×2 Feature Recovery (`ScaledUnet`)
-Native $128 \times 800$ steel images suffer from an aggressive spatial bottleneck: a standard $32\times$ encoder downsamples the height to $4\text{px}$. By wrapping the backbone in a continuous bilinear upscaling layer to $256 \times 1600$ and downsampling final logits with spatial average pooling, vertical spatial resolution is preserved ($8 \times 50$ instead of $4 \times 25$), boosting `defect_b` recall by $+3.8\%$.
+Native $128 \times 800$ steel images suffer from an aggressive spatial bottleneck: a standard $32\times$ encoder downsamples the height to $4\text{px}$. By wrapping the backbone in a continuous bilinear upscaling layer to $256 \times 1600$ and downsampling final logits with spatial average pooling, vertical spatial resolution is preserved ($8 \times 50$ instead of $4 \times 25$), improving overall validation score by $+0.017$ ($0.6158 \to 0.6327$), with $+0.038$ on `defect_b` and $+0.012$ on `defect_a`.
 
 ### 2. Metric-Aligned Compound Loss Function
 $$\mathcal{L} = 0.40 \cdot \mathcal{L}_{\text{BCE}} + 0.30 \cdot \mathcal{L}_{\text{PosDice}} + 0.20 \cdot \mathcal{L}_{\text{BatchDice}} + 0.10 \cdot \mathcal{L}_{\text{ClsBCE}}$$
-- **$\mathcal{L}_{\text{BCE}}$**: Stable pixel-level cross-entropy for boundary definition.
-- **$\mathcal{L}_{\text{PosDice}}$**: Soft Dice computed exclusively on positive slices, preventing gradient dilution from clean images.
-- **$\mathcal{L}_{\text{BatchDice}}$**: Batch-level macro Dice to stabilize rare classes (`defect_b`).
-- **$\mathcal{L}_{\text{ClsBCE}}$**: Auxiliary classification presence head penalizing false alarms on clean images to preserve Specificity.
 
 ### 3. Decoupled 5D Grid Search Optimization (`tune2`)
-We optimize a 5-dimensional threshold space per defect category:
-$$\text{Maximize } 0.70 \times \text{Dice}(\tau_{\text{bin}}, \tau_{\text{det}}, MF, CG, TM) + 0.30 \times \text{Specificity}(\dots)$$
-- $\tau_{\text{bin}}$: Pixel-level binary threshold.
-- $\tau_{\text{det}}$: Component detection confidence threshold.
-- $MF$: Minimum area fraction filter (eliminating single-pixel noise).
-- $CG$: Image-level classification gate (auxiliary head).
-- $TM$: Peak pixel probability gate.
-
-| Defect Class | $\tau_{\text{bin}}$ | $\tau_{\text{det}}$ | Min Frac ($MF$) | Cls Gate ($CG$) | Peak Gate ($TM$) | Final Dice | Specificity |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **defect_a** (Pitting) | 0.40 | 0.35 | 0.0010 | 0.15 | 0.00 | 0.6514 | 0.9721 |
-| **defect_b** (Crack) | 0.50 | 0.50 | 0.0006 | 0.15 | 0.00 | 0.6543 | 0.9885 |
-| **defect_c** (Scratches) | 0.40 | 0.50 | 0.0006 | 0.25 | 0.00 | 0.7888 | 0.9641 |
-| **defect_d** (Patches) | 0.50 | 0.40 | 0.0010 | 0.15 | 0.55 | 0.8576 | 0.9929 |
-
----
-
-## 🚀 Quickstart & Reproducibility Guide
-
-### 1. Environment Installation
-```bash
-git clone https://github.com/SubhamBhat/24F3002823-dlgenai-project.git
-cd 24F3002823-dlgenai-project
-pip install -r requirements.txt
-```
-
-### 2. Interactive Presentation Notebook
-Launch Jupyter Notebook to view the full presentation, EDA charts, loss curves, and diagnostic comparisons:
-```bash
-jupyter notebook DL-24f3002823-notebook-t32026.ipynb
-```
-
-### 3. Interactive Web Application (Bonus: +5 Marks)
-Run the Streamlit application for real-time steel defect segmentation:
-```bash
-streamlit run app.py
-```
-
-### 4. Fast Kaggle Inference
-In your Kaggle notebook, execute the standalone inference script with attached checkpoints:
-```python
-python kaggle_inference_5folds_30ep.py
-```
+| Defect Class | $\tau_{\text{bin}}$ | $\tau_{\text{det}}$ | Min Frac ($MF$) | Cls Gate ($CG$) | Peak Gate ($TM$) | Final Dice | Specificity | Class Score |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **defect_a** (Pitting) | 0.40 | 0.35 | 0.0010 | 0.15 | 0.00 | 0.6514 | 0.9721 | 0.7476 |
+| **defect_b** (Crack) | 0.50 | 0.50 | 0.0006 | 0.15 | 0.00 | 0.6543 | 0.9885 | 0.7546 |
+| **defect_c** (Scratches) | 0.40 | 0.50 | 0.0006 | 0.25 | 0.00 | 0.7888 | 0.9641 | 0.8414 |
+| **defect_d** (Patches) | 0.50 | 0.40 | 0.0010 | 0.15 | 0.55 | 0.8576 | 0.9929 | 0.8982 |
 
 ---
 
 ## 🏆 Official Competition Results
 - **Public Leaderboard Score**: **`0.75407`**
-- **Public Leaderboard Rank**: **Top 5**
+- **Public Leaderboard Standing**: **Top 5**
 - **Total Test Images Evaluated**: 3,000 (12,000 predictions across 4 classes)
 - **Null Value Count**: Strictly **0** nulls verified.
 

@@ -24,7 +24,7 @@ os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 # ------------------------------------------------------------------------------
 # W&B SETUP (IIT Madras Student Account)
 # ------------------------------------------------------------------------------
-STUDENT_KEY = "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"
+STUDENT_KEY = os.environ.get("WANDB_API_KEY", "")
 os.environ["WANDB_API_KEY"] = STUDENT_KEY
 os.environ["WANDB_BASE_URL"] = "https://api.wandb.ai"
 

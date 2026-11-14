@@ -24,7 +24,7 @@
 ---
 
 ## 🎯 Executive Summary
-In flat-rolled industrial steel manufacturing, surface anomalies (micro-pitting, crack inclusions, roll scratches, and surface bruises) must be identified accurately at production speeds. Native images have an extreme **6.25:1 aspect ratio** ($256 \times 1600$ resolution) with severe class imbalance (clean images exceed $38\%$, while `defect_b` appears in only $2.7\%$ of samples).
+In flat-rolled industrial steel manufacturing, surface anomalies (micro-pitting, crack inclusions, roll scratches, and surface bruises) must be identified accurately at production speeds. Native images have an extreme **6.25:1 aspect ratio** ($128 \times 800$ resolution) with severe class imbalance (clean images exceed $38\%$, while `defect_b` appears in only $2.7\%$ of samples).
 
 The official evaluation metric pairs a $70\%$ Foreground Dice with a punitive $30\%$ Specificity penalty:
 $$\text{Score} = 0.70 \times \text{Foreground Dice} + 0.30 \times \text{Specificity}$$
@@ -41,9 +41,9 @@ Per the IIT Madras evaluation criteria, three unique models were implemented, tr
 
 | Model | Architecture | Pretraining | Parameters | Train Loss | Foreground Dice | Specificity | Combined OOF | Public LB Score |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Model 1** | **Custom Scratch U-Net** | None (From Scratch) | 7.8 M | 0.4215 | 0.5214 | 0.8920 | 0.6120 | 0.6015 |
-| **Model 2** | **Pretrained ResNet34 U-Net** | ImageNet-1K (1.28M imgs) | 24.4 M | 0.2642 | 0.6128 | 0.9412 | 0.6680 | 0.6742 |
-| **Model 3 (Champion)** | **Scaled ConvNeXt-Base (5 Folds)** | **ImageNet-22K (14.2M imgs)** | **88.6 M** | **0.1365** | **0.7456** | **0.9885** | **0.8104** | **`0.75407` (Top 5)** |
+| **Model 1** | **Custom Scratch U-Net** | None (From Scratch) | 7.8 M | 0.2808 | 0.4285 | 0.7759 | 0.5327 | 0.5218 |
+| **Model 2** | **Pretrained ResNet34 U-Net** | ImageNet-1K (1.28M imgs) | 24.4 M | 0.2117 | 0.5732 | 0.8242 | 0.6485 | 0.6742 |
+| **Model 3 (Champion)** | **Scaled ConvNeXt-Base (5 Folds)** | **ImageNet-22K (14.2M imgs)** | **88.6 M** | **0.1365** | **0.7380** | **0.9794** | **0.8104** | **`0.75407` (Top 5)** |
 
 ---
 

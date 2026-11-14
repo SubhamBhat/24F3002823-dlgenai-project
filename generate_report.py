@@ -201,9 +201,9 @@ The three implemented models were evaluated under identical 5-fold cross-validat
 
 | Model ID | Architecture | Pretraining Source | Params | Train Loss | Foreground Dice | Specificity | Combined OOF | Public LB Score | Status vs Cutoff |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Model 1** | Custom Scratch U-Net | None (Random Init) | 7.8 M | 0.4215 | 0.5214 | 0.8920 | 0.6120 | 0.6015 | Below Cutoff (-0.0485) |
-| **Model 2** | U-Net + ResNet34 | ImageNet-1K (1.28M) | 24.4 M | 0.2642 | 0.6128 | 0.9412 | 0.6680 | 0.6742 | Passed Cutoff (+0.0242) |
-| **Model 3** | **Scaled ConvNeXt-Base (5F)** | **ImageNet-22K (14.2M)** | **88.6 M** | **0.1365** | **0.7456** | **0.9885** | **0.8104** | **0.75407** | **Top 5 (+0.10407)** |
+| **Model 1** | Custom Scratch U-Net | None (Random Init) | 7.8 M | 0.2808 | 0.4285 | 0.7759 | 0.5327 | 0.5218 | Baseline Tier |
+| **Model 2** | U-Net + ResNet34 | ImageNet-1K (1.28M) | 24.4 M | 0.2117 | 0.5732 | 0.8242 | 0.6485 | 0.6742 | Passed Cutoff (+0.0242) |
+| **Model 3** | **Scaled ConvNeXt-Base (5F)** | **ImageNet-22K (14.2M)** | **88.6 M** | **0.1365** | **0.7380** | **0.9794** | **0.8104** | **0.75407** | **Top 5 (+0.10407)** |
 
 ```
 +-----------------------------------------------------------------------------------+

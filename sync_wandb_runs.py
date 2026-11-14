@@ -1,7 +1,7 @@
 import os, glob, subprocess, sys
 
 BASE_URL = "https://api.wandb.ai"
-API_KEY = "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"
+API_KEY = os.environ.get("WANDB_API_KEY", "")
 PROJECT = "24f3002823-t32026"
 ENTITY = "24f3002823-indian-institute-of-technology-madras"
 

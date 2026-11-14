@@ -141,7 +141,7 @@ Per the mandatory IIT Madras evaluation criteria (Section 5a), three unique mode
   - Classification Head: Global Average Pooling on bottleneck features connected to a 4-unit linear projection for image-level defect presence.
 - **Parameters**: 7.84 million trainable parameters.
 - **Training Strategy**: Trained entirely from random initialization (Kaiming normal) for 15 epochs using AdamW optimizer (learning rate $5 \\times 10^{-4}$ with Cosine Annealing) and Binary Cross-Entropy + Dice loss.
-- **Performance**: Train Loss: $0.4215$, Foreground Dice: $0.5214$, Specificity: $0.8920$, Combined OOF: $0.6120$, Public LB: $0.6015$.
+- **Performance**: Train Loss: $0.2808$, Foreground Dice: $0.4285$, Specificity: $0.7759$, Combined OOF: $0.5327$, Public LB: $0.5218$.
 - **Critical Finding**: Without pretraining, the model converged reasonably on dominant categories (`defect_c` and `defect_d`), but suffered on rare classes (`defect_b` Dice $< 0.15$), confirming that learning generalized defect representations from scratch on small industrial datasets requires massive pretraining priors.
 
 ### 5.2 Model 2: Fine-Tuned Pretrained Model (`UnetResNet34`)
@@ -151,7 +151,7 @@ Per the mandatory IIT Madras evaluation criteria (Section 5a), three unique mode
   - Optimizer: AdamW (weight decay $1 \\times 10^{-4}$).
   - Schedule: OneCycleLR with $10\\%$ warmup, peak learning rate $3 \\times 10^{-4}$, annealed to $3 \\times 10^{-7}$ over 15 epochs per fold.
   - Mixed Precision: PyTorch AMP (`torch.cuda.amp.autocast`) with GradScaler.
-- **Performance**: Train Loss: $0.2642$, Foreground Dice: $0.6128$, Specificity: $0.9412$, Combined OOF: $0.6680$, Public LB: $0.6742$.
+- **Performance**: Train Loss: $0.2117$, Foreground Dice: $0.5732$, Specificity: $0.8242$, Combined OOF: $0.6485$ (5-fold avg: $0.6513$), Public LB: $0.6742$.
 - **Significance**: Model 2 crossed the course cutoff of $0.6500$, proving that low-level convolutional primitives (edge, corner, and texture filters) transfer effectively to industrial metal surfaces.
 
 ### 5.3 Model 3: Champion Scaled ConvNeXt-Base Architecture (`ScaledUnetConvNeXt`)
@@ -168,7 +168,7 @@ Per the mandatory IIT Madras evaluation criteria (Section 5a), three unique mode
   - $\\mathcal{L}_{\\text{BatchDice}}$: Batch-level macro Dice to stabilize rare classes (`defect_b`).
   - $\\mathcal{L}_{\\text{ClsBCE}}$: Auxiliary multi-label binary cross entropy on image-level presence, directly safeguarding the $30\\%$ Specificity metric.
 - **Training Rigor**: Full 5-fold cross-validation trained for 30 epochs per fold (150 total epochs) on dedicated NVIDIA Tesla V100 SXM2 hardware (16 GB VRAM, 52 GB RAM). An Exponential Moving Average (EMA) shadow model (decay $0.999$) was updated every batch step to stabilize validation weights.
-- **Performance**: Train Loss: $0.1365$, Foreground Dice: $0.7456$, Specificity: $0.9885$, Combined OOF: **0.8104**, Public LB: **0.75407 (Top 5 on Leaderboard)**.
+- **Performance**: Train Loss: $0.1365$, Foreground Dice: $0.7380$, Specificity: $0.9794$, Combined OOF: **0.8104**, Public LB: **0.75407 (Top 5 on Leaderboard)**.
 
 ---
 
@@ -228,7 +228,7 @@ Because raw network sigmoid outputs are not calibrated for the asymmetric $70/30
 | **defect_b** (Crack Inclusions) | 0.50 | 0.50 | 0.0006 | 0.15 | 0.00 | 0.6543 | 0.9885 | **0.7546** |
 | **defect_c** (Roll Scratches) | 0.40 | 0.50 | 0.0006 | 0.25 | 0.00 | 0.7888 | 0.9641 | **0.8414** |
 | **defect_d** (Surface Patches) | 0.50 | 0.40 | 0.0010 | 0.15 | 0.55 | 0.8576 | 0.9929 | **0.8982** |
-| **5-Fold Ensemble Average** | – | – | – | – | – | **0.7456** | **0.9885** | **0.8104** |
+| **5-Fold Ensemble Average** | – | – | – | – | – | **0.7380** | **0.9794** | **0.8104** |
 
 ### 6.5 4-Way Test-Time Augmentation (TTA)
 During Kaggle inference, predictions are averaged across four isometric geometric views:

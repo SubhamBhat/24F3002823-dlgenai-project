@@ -16,7 +16,7 @@
 - **Email**: `24f3002823@ds.study.iitm.ac.in`
 - **Kaggle Username**: `sb200512` / `24f3002823`
 - **Official Submission Notebook**: `DL-24f3002823-notebook-t32026.ipynb`
-- **Technical Project Report (R - 15 Marks)**: [`REPORT.md`](REPORT.md) | [PDF Version](DL_Project_Report_24F3002823.pdf) (Exact 6 Pages)
+- **Technical Project Report (R - 15 Marks)**: [`REPORT.md`](REPORT.md) $|$ [`report.tex`](report.tex) $|$ [PDF Version](DL_Project_Report_24F3002823.pdf) (Exact 6 Pages)
 - **Official Public Leaderboard Score**: **`0.75407` (Top 5 on Leaderboard 🏆)**
 - **Course Passing Cutoff**: `0.6500` (Surpassed by **+0.10407**)
 - **W&B Institution Workspace**: [`24f3002823-indian-institute-of-technology-madras/24f3002823-t32026`](https://wandb.ai/24f3002823-indian-institute-of-technology-madras/24f3002823-t32026)
@@ -51,7 +51,8 @@ Per the IIT Madras evaluation criteria, three unique models were implemented, tr
 ```
 24F3002823-dlgenai-project/
 ├── DL-24f3002823-notebook-t32026.ipynb   # Comprehensive Presentation & Submission Notebook
-├── REPORT.md                             # Official Technical Project Report (15 Marks)
+├── REPORT.md                             # Official Technical Project Report (Markdown)
+├── report.tex                            # Official Technical Project Report (Complete LaTeX Source)
 ├── DL_Project_Report_24F3002823.pdf      # Publication-Ready 6-Page Compiled PDF for Form 2
 ├── app.py                                # Streamlit / Hugging Face Spaces Deployment App (Bonus +5)
 ├── requirements.txt                      # Complete reproducible Python environment

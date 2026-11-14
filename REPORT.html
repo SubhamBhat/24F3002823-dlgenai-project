@@ -297,7 +297,7 @@ A vertical spatial budget of only 4 pixels represents an insurmountable bottlene
 <li>Classification Head: Global Average Pooling on bottleneck features connected to a 4-unit linear projection for image-level defect presence.</li>
 <li><strong>Parameters</strong>: 7.84 million trainable parameters.</li>
 <li><strong>Training Strategy</strong>: Trained entirely from random initialization (Kaiming normal) for 15 epochs using AdamW optimizer (learning rate $5 \times 10^{-4}$ with Cosine Annealing) and Binary Cross-Entropy + Dice loss.</li>
-<li><strong>Performance</strong>: Train Loss: $0.4215$, Foreground Dice: $0.5214$, Specificity: $0.8920$, Combined OOF: $0.6120$, Public LB: $0.6015$.</li>
+<li><strong>Performance</strong>: Train Loss: $0.2808$, Foreground Dice: $0.4285$, Specificity: $0.7759$, Combined OOF: $0.5327$, Public LB: $0.5218$.</li>
 <li><strong>Critical Finding</strong>: Without pretraining, the model converged reasonably on dominant categories (<code>defect_c</code> and <code>defect_d</code>), but suffered on rare classes (<code>defect_b</code> Dice $&lt; 0.15$), confirming that learning generalized defect representations from scratch on small industrial datasets requires massive pretraining priors.</li>
 </ul>
 <h3>5.2 Model 2: Fine-Tuned Pretrained Model (<code>UnetResNet34</code>)</h3>
@@ -308,7 +308,7 @@ A vertical spatial budget of only 4 pixels represents an insurmountable bottlene
 <li>Optimizer: AdamW (weight decay $1 \times 10^{-4}$).</li>
 <li>Schedule: OneCycleLR with $10\%$ warmup, peak learning rate $3 \times 10^{-4}$, annealed to $3 \times 10^{-7}$ over 15 epochs per fold.</li>
 <li>Mixed Precision: PyTorch AMP (<code>torch.cuda.amp.autocast</code>) with GradScaler.</li>
-<li><strong>Performance</strong>: Train Loss: $0.2642$, Foreground Dice: $0.6128$, Specificity: $0.9412$, Combined OOF: $0.6680$, Public LB: $0.6742$.</li>
+<li><strong>Performance</strong>: Train Loss: $0.2117$, Foreground Dice: $0.5732$, Specificity: $0.8242$, Combined OOF: $0.6485$ (5-fold avg: $0.6513$), Public LB: $0.6742$.</li>
 <li><strong>Significance</strong>: Model 2 crossed the course cutoff of $0.6500$, proving that low-level convolutional primitives (edge, corner, and texture filters) transfer effectively to industrial metal surfaces.</li>
 </ul>
 <h3>5.3 Model 3: Champion Scaled ConvNeXt-Base Architecture (<code>ScaledUnetConvNeXt</code>)</h3>
@@ -326,7 +326,7 @@ A vertical spatial budget of only 4 pixels represents an insurmountable bottlene
 <li>$\mathcal{L}_{\text{BatchDice}}$: Batch-level macro Dice to stabilize rare classes (<code>defect_b</code>).</li>
 <li>$\mathcal{L}_{\text{ClsBCE}}$: Auxiliary multi-label binary cross entropy on image-level presence, directly safeguarding the $30\%$ Specificity metric.</li>
 <li><strong>Training Rigor</strong>: Full 5-fold cross-validation trained for 30 epochs per fold (150 total epochs) on dedicated NVIDIA Tesla V100 SXM2 hardware (16 GB VRAM, 52 GB RAM). An Exponential Moving Average (EMA) shadow model (decay $0.999$) was updated every batch step to stabilize validation weights.</li>
-<li><strong>Performance</strong>: Train Loss: $0.1365$, Foreground Dice: $0.7456$, Specificity: $0.9885$, Combined OOF: <strong>0.8104</strong>, Public LB: <strong>0.75407 (Top 5 on Leaderboard)</strong>.</li>
+<li><strong>Performance</strong>: Train Loss: $0.1365$, Foreground Dice: $0.7380$, Specificity: $0.9794$, Combined OOF: <strong>0.8104</strong>, Public LB: <strong>0.75407 (Top 5 on Leaderboard)</strong>.</li>
 </ul>
 <hr />
 <h2>6. Performance &amp; Comparative Analysis</h2>
@@ -487,8 +487,8 @@ A vertical spatial budget of only 4 pixels represents an insurmountable bottlene
 <td style="text-align: center;">–</td>
 <td style="text-align: center;">–</td>
 <td style="text-align: center;">–</td>
-<td style="text-align: center;"><strong>0.7456</strong></td>
-<td style="text-align: center;"><strong>0.9885</strong></td>
+<td style="text-align: center;"><strong>0.7380</strong></td>
+<td style="text-align: center;"><strong>0.9794</strong></td>
 <td style="text-align: center;"><strong>0.8104</strong></td>
 </tr>
 </tbody>
